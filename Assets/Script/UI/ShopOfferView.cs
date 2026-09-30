@@ -1,0 +1,41 @@
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+
+public class ShopOfferView : MonoBehaviour
+{
+    [SerializeField] private Button button;
+    [SerializeField] private Text label;
+    [SerializeField] private Image icon;
+
+    private ShopUI owner;
+    private int index;
+    private UnityAction onClick;
+
+    public void Bind(ShopUI shopUI, int offerIndex, Sprite sprite)
+    {
+        owner = shopUI;
+        index = offerIndex;
+        if (onClick == null)
+        {
+            onClick = OnClicked;
+            button.onClick.AddListener(onClick);
+        }
+        if (icon != null)
+        {
+            icon.sprite = sprite;
+            icon.enabled = sprite != null;
+        }
+    }
+
+    public void Refresh(string text, bool interactable)
+    {
+        label.text = text;
+        button.interactable = interactable;
+    }
+
+    private void OnClicked()
+    {
+        owner.BuyOffer(index);
+    }
+}
