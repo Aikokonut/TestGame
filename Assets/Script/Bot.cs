@@ -35,6 +35,11 @@ public class Bot : MonoBehaviour
     [SerializeField, Range(0f, 0.5f)] private float jumpVariation = 0.08f;
     [SerializeField, Range(0f, 0.5f)] private float sensorVariation = 0.3f;
     [SerializeField] private float anticipationTimeRange = 0.3f;
+    [SerializeField, Range(0f, 0.5f)] private float jumpJitter = 0.05f;
+    [SerializeField, Range(0f, 1f)] private float hesitationChance = 0.1f;
+    [SerializeField] private float minHesitationDelay = 0.15f;
+    [SerializeField] private float maxHesitationDelay = 0.35f;
+    [SerializeField, Range(0f, 0.5f)] private float jumpDistanceVariation = 0.2f;
 
     [Header("Debug")]
     [SerializeField] private bool drawGizmos = true;
@@ -52,12 +57,17 @@ public class Bot : MonoBehaviour
     private ContactFilter2D sensorFilter;
     private float health;
     private float speed;
+    private float airSpeed;
     private float jump;
+    private float minJump;
+    private float maxJump;
+    private float hesitationDelay;
     private float wallDistance;
     private float gapAhead;
     private float reactionDelay;
     private float nextSenseTime;
     private float pendingJumpTime = -1f;
+    private float brakeUntil = -1f;
     private float lastJumpTime;
     private bool wallHit;
     private bool groundAhead = true;
@@ -93,6 +103,8 @@ public class Bot : MonoBehaviour
         sensorFilter = new ContactFilter2D();
         sensorFilter.SetLayerMask(groundMask);
         sensorFilter.useTriggers = false;
+        minJump = jumpVelocity * (1f - jumpVariation);
+        maxJump = jumpVelocity * (1f + jumpVariation);
     }
 
     public bool IsDead
@@ -113,17 +125,31 @@ public class Bot : MonoBehaviour
         }
     }
 
+    public void Launch(float velocityY)
+    {
+        if (health <= 0f)
+        {
+            return;
+        }
+        Vector2 velocity = body.linearVelocity;
+        velocity.y = velocityY;
+        body.linearVelocity = velocity;
+    }
+
     public void Activate(Vector2 position, float time)
     {
         speed = moveSpeed * (1f + Random.Range(-speedVariation, speedVariation));
+        airSpeed = speed;
         jump = jumpVelocity * (1f + Random.Range(-jumpVariation, jumpVariation));
         float sensorScale = 1f + Random.Range(-sensorVariation, sensorVariation);
         float anticipation = Random.Range(0f, anticipationTimeRange);
         wallDistance = (wallRayDistance + speed * (wallLookAheadTime + anticipation)) * sensorScale;
         gapAhead = (gapRayBaseOffset + speed * (gapLookAheadTime + anticipation)) * sensorScale;
         reactionDelay = Random.Range(minReactionDelay, maxReactionDelay);
+        hesitationDelay = Random.Range(minHesitationDelay, maxHesitationDelay);
         nextSenseTime = time + Random.Range(0f, sensorInterval);
         pendingJumpTime = -1f;
+        brakeUntil = -1f;
         lastJumpTime = time - jumpCooldown;
         wallHit = false;
         groundAhead = true;
@@ -155,14 +181,16 @@ public class Bot : MonoBehaviour
     public void Step(float time)
     {
         Vector2 velocity = body.linearVelocity;
-        velocity.x = speed;
+        velocity.x = time < brakeUntil ? 0f : airSpeed;
 
         if (pendingJumpTime >= 0f && time >= pendingJumpTime)
         {
             pendingJumpTime = -1f;
             if (IsGrounded(time))
             {
-                velocity.y = jump;
+                velocity.y = Mathf.Clamp(jump * (1f + Random.Range(-jumpJitter, jumpJitter)), minJump, maxJump);
+                airSpeed = speed * (1f + Random.Range(-jumpDistanceVariation, jumpDistanceVariation));
+                velocity.x = airSpeed;
                 lastJumpTime = time;
             }
         }
@@ -182,6 +210,7 @@ public class Bot : MonoBehaviour
         {
             return;
         }
+        airSpeed = speed;
 
         Bounds bounds = bodyCollider.bounds;
         float front = bounds.max.x;
@@ -195,7 +224,13 @@ public class Bot : MonoBehaviour
 
         if (wallHit || !groundAhead)
         {
-            pendingJumpTime = time + reactionDelay;
+            float delay = reactionDelay;
+            if (Random.value < hesitationChance)
+            {
+                delay += hesitationDelay;
+                brakeUntil = time + delay;
+            }
+            pendingJumpTime = time + delay;
         }
     }
 

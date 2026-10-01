@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class PatrolMotion : MonoBehaviour
+public class PatrolMotion : MonoBehaviour, ITrapUpgradeReceiver
 {
     [SerializeField] private Rigidbody2D mover;
     [SerializeField] private LineRenderer track;
@@ -15,6 +15,25 @@ public class PatrolMotion : MonoBehaviour
     private WaitForFixedUpdate waitForFixedUpdate;
     private Vector2 axis;
     private float startTime;
+    private float upgradedSpeed;
+    private bool isUpgraded;
+
+    private float CurrentSpeed
+    {
+        get { return isUpgraded ? upgradedSpeed : speed; }
+    }
+
+    public void ApplyUpgrades(TrapUpgradeSystem upgrades, TrapDefinition definition)
+    {
+        float previousSpeed = CurrentSpeed;
+        upgradedSpeed = upgrades.GetStat(definition, TrapStat.Speed, speed);
+        isUpgraded = true;
+        if (upgradedSpeed != 0f)
+        {
+            float now = Time.fixedTime;
+            startTime = now - (now - startTime) * previousSpeed / upgradedSpeed;
+        }
+    }
 
     private void Awake()
     {
@@ -53,7 +72,7 @@ public class PatrolMotion : MonoBehaviour
 
     private Vector2 Evaluate(float elapsed)
     {
-        float travel = distance > 0f ? Mathf.PingPong(elapsed * speed, distance) : 0f;
+        float travel = distance > 0f ? Mathf.PingPong(elapsed * CurrentSpeed, distance) : 0f;
         return (Vector2)root.position + axis * (travel - distance * 0.5f);
     }
 }

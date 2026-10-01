@@ -7,6 +7,7 @@ public class GridPlaceable : MonoBehaviour
     private Vector2Int originCell;
     private int rotation;
     private bool flip;
+    private ITrapUpgradeReceiver[] upgradeReceivers;
 
     public TrapDefinition Definition
     {
@@ -32,6 +33,18 @@ public class GridPlaceable : MonoBehaviour
     public void SetOrigin(Vector2Int origin)
     {
         originCell = origin;
+    }
+
+    public void ApplyUpgrades(TrapUpgradeSystem upgrades)
+    {
+        if (upgradeReceivers == null)
+        {
+            upgradeReceivers = GetComponentsInChildren<ITrapUpgradeReceiver>(true);
+        }
+        for (int i = 0; i < upgradeReceivers.Length; i++)
+        {
+            upgradeReceivers[i].ApplyUpgrades(upgrades, definition);
+        }
     }
 
     public PlacedTrapData ToData()

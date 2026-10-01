@@ -195,9 +195,10 @@ public class ShopUI : MonoBehaviour
         for (int i = 0; i < offerViews.Length; i++)
         {
             ShopOffer offer = shop.GetOffer(i);
-            offerViews[i].Bind(this, i, offer.Trap != null ? offer.Trap.Icon : null);
-            string name = offer.Trap != null ? offer.Trap.DisplayName : "-";
-            offerViews[i].Refresh(name + "\n$" + offer.Price + "  x" + shop.GetRemaining(i), shop.CanBuy(i));
+            offerViews[i].Bind(this, i, offer.Icon);
+            string description = offer.Description;
+            string title = string.IsNullOrEmpty(description) ? offer.DisplayName : offer.DisplayName + "\n" + description;
+            offerViews[i].Refresh(title + "\n$" + offer.Price + "  x" + shop.GetRemaining(i), shop.CanBuy(i));
         }
     }
 

@@ -7,10 +7,12 @@ public class TrapBoard : MonoBehaviour
     [SerializeField] private GridSystem grid;
     [SerializeField] private GridPlacementController placement;
     [SerializeField] private TrapDatabase database;
+    [SerializeField] private TrapUpgradeSystem upgrades;
     [SerializeField] private List<PlacedTrapData> savedLayout = new List<PlacedTrapData>();
 
     private readonly List<GridPlaceable> placed = new List<GridPlaceable>(64);
     private Action<GridPlaceable> onPlaced;
+    private Action onUpgradesChanged;
 
     public int Count
     {
@@ -20,16 +22,19 @@ public class TrapBoard : MonoBehaviour
     private void Awake()
     {
         onPlaced = Register;
+        onUpgradesChanged = ApplyUpgrades;
     }
 
     private void OnEnable()
     {
         placement.Placed += onPlaced;
+        upgrades.Changed += onUpgradesChanged;
     }
 
     private void OnDisable()
     {
         placement.Placed -= onPlaced;
+        upgrades.Changed -= onUpgradesChanged;
     }
 
     public void CollectData(List<PlacedTrapData> results)
@@ -77,6 +82,18 @@ public class TrapBoard : MonoBehaviour
     private void Register(GridPlaceable placeable)
     {
         placed.Add(placeable);
+        placeable.ApplyUpgrades(upgrades);
+    }
+
+    private void ApplyUpgrades()
+    {
+        for (int i = 0; i < placed.Count; i++)
+        {
+            if (placed[i] != null)
+            {
+                placed[i].ApplyUpgrades(upgrades);
+            }
+        }
     }
 
     [ContextMenu("Debug/Save Layout")]

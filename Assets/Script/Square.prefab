@@ -188,6 +188,11 @@ MonoBehaviour:
   jumpVariation: 0.15
   sensorVariation: 0.3
   anticipationTimeRange: 0.3
+  jumpJitter: 0.05
+  hesitationChance: 0.1
+  minHesitationDelay: 0.15
+  maxHesitationDelay: 0.35
+  jumpDistanceVariation: 0.2
   drawGizmos: 0
   body: {fileID: 5849376702846888409}
   bodyCollider: {fileID: 3905730636889929893}

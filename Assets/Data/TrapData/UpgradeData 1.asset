@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c16a3e94b36570a45a1ceea4ddcc64c0, type: 3}
+  m_Name: UpgradeData 1
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
+  id: swing_spike_double_spike
+  displayName: Swing Spike Double Spike
+  icon: {fileID: 21300000, guid: 4500527282231734cb6b89d0f9cbab8b, type: 3}
+  targetTrap: {fileID: 11400000, guid: 9e99ad0d97a19c1438939db911680fc9, type: 2}
+  cost: 10
+  effects:
+  - type: 0
+    stat: 2
+    mode: 1
+    value: 100
+    feature: {fileID: 0}

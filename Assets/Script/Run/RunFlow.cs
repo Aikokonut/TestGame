@@ -14,6 +14,7 @@ public class RunFlow : MonoBehaviour
     [SerializeField] private EconomySystem economy;
     [SerializeField] private ShopSystem shop;
     [SerializeField] private TrapInventory inventory;
+    [SerializeField] private TrapUpgradeSystem upgrades;
     [SerializeField] private TrapBoard board;
     [SerializeField] private GridPlacementController placement;
     [SerializeField] private BotSpawner spawner;
@@ -107,6 +108,7 @@ public class RunFlow : MonoBehaviour
         spawner.Clear();
         board.ClearAll();
         inventory.Clear();
+        upgrades.Clear();
         economy.ResetRun();
         shop.Restock();
         waveNumber = 0;

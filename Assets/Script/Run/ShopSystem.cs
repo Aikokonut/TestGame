@@ -5,6 +5,8 @@ public class ShopSystem : MonoBehaviour
 {
     [SerializeField] private EconomySystem economy;
     [SerializeField] private TrapInventory inventory;
+    [SerializeField] private TrapUpgradeSystem upgrades;
+    [SerializeField] private UpgradeDatabase upgradeDatabase;
     [SerializeField] private ShopOffer[] offers = new ShopOffer[0];
     [SerializeField] private int restockCost;
     [SerializeField] private int slotCount = 4;
@@ -12,13 +14,18 @@ public class ShopSystem : MonoBehaviour
 
     public event Action Changed;
 
+    private ShopOffer[] activeOffers;
     private int[] remaining;
     private int[] slots;
     private int[] pool;
 
     public int OfferCount
     {
-        get { return slotCount > 0 ? Mathf.Min(slotCount, offers.Length) : offers.Length; }
+        get
+        {
+            EnsureOffers();
+            return slotCount > 0 ? Mathf.Min(slotCount, activeOffers.Length) : activeOffers.Length;
+        }
     }
 
     public int RestockCost
@@ -36,17 +43,69 @@ public class ShopSystem : MonoBehaviour
         int count = OfferCount;
         remaining = new int[count];
         slots = new int[count];
-        pool = new int[offers.Length];
-        for (int i = 0; i < pool.Length; i++)
-        {
-            pool[i] = i;
-        }
+        pool = new int[activeOffers.Length];
         FillSlots();
+    }
+
+    private void EnsureOffers()
+    {
+        if (activeOffers != null)
+        {
+            return;
+        }
+        int total = upgradeDatabase != null ? upgradeDatabase.Count : 0;
+        UpgradeData[] eligible = new UpgradeData[total];
+        int eligibleCount = 0;
+        for (int i = 0; i < total; i++)
+        {
+            UpgradeData upgrade = upgradeDatabase.Get(i);
+            if (IsLevelUpgrade(upgrade) && !ContainsUpgrade(eligible, eligibleCount, upgrade))
+            {
+                eligible[eligibleCount++] = upgrade;
+            }
+        }
+        activeOffers = new ShopOffer[offers.Length + eligibleCount];
+        for (int i = 0; i < offers.Length; i++)
+        {
+            activeOffers[i] = offers[i];
+        }
+        for (int i = 0; i < eligibleCount; i++)
+        {
+            activeOffers[offers.Length + i] = new ShopOffer(eligible[i]);
+        }
+    }
+
+    private bool IsLevelUpgrade(UpgradeData upgrade)
+    {
+        if (upgrade == null || upgrade.TargetTrap == null || string.IsNullOrEmpty(upgrade.Id))
+        {
+            return false;
+        }
+        for (int i = 0; i < offers.Length; i++)
+        {
+            if (offers[i] != null && offers[i].Trap == upgrade.TargetTrap)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool ContainsUpgrade(UpgradeData[] list, int count, UpgradeData upgrade)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (list[i] == upgrade || string.Equals(list[i].Id, upgrade.Id, StringComparison.Ordinal))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public ShopOffer GetOffer(int index)
     {
-        return offers[slots[index]];
+        return activeOffers[slots[index]];
     }
 
     public int GetRemaining(int index)
@@ -60,8 +119,17 @@ public class ShopSystem : MonoBehaviour
         {
             return false;
         }
-        ShopOffer offer = offers[slots[index]];
-        return offer.Trap != null && remaining[index] > 0 && economy.CanAfford(offer.Price);
+        ShopOffer offer = activeOffers[slots[index]];
+        return IsAvailable(offer) && remaining[index] > 0 && economy.CanAfford(offer.Price);
+    }
+
+    private bool IsAvailable(ShopOffer offer)
+    {
+        if (offer.Type == ShopItemType.Upgrade)
+        {
+            return offer.Upgrade != null && !upgrades.Has(offer.Upgrade);
+        }
+        return offer.Trap != null;
     }
 
     public bool TryBuy(int index)
@@ -70,13 +138,20 @@ public class ShopSystem : MonoBehaviour
         {
             return false;
         }
-        ShopOffer offer = offers[slots[index]];
+        ShopOffer offer = activeOffers[slots[index]];
         if (!economy.TrySpend(offer.Price))
         {
             return false;
         }
         remaining[index]--;
-        inventory.Add(offer.Trap, 1);
+        if (offer.Type == ShopItemType.Upgrade)
+        {
+            upgrades.Purchase(offer.Upgrade);
+        }
+        else
+        {
+            inventory.Add(offer.Trap, 1);
+        }
         NotifyChanged();
         return true;
     }
@@ -117,21 +192,34 @@ public class ShopSystem : MonoBehaviour
     {
         for (int i = 0; i < slots.Length; i++)
         {
-            remaining[i] = offers[slots[i]].Quantity;
+            remaining[i] = activeOffers[slots[i]].Quantity;
         }
         NotifyChanged();
     }
 
     private void FillSlots()
     {
+        int available = 0;
+        int unavailable = pool.Length;
+        for (int i = 0; i < activeOffers.Length; i++)
+        {
+            if (IsAvailable(activeOffers[i]))
+            {
+                pool[available++] = i;
+            }
+            else
+            {
+                pool[--unavailable] = i;
+            }
+        }
         for (int i = 0; i < slots.Length; i++)
         {
-            int pick = UnityEngine.Random.Range(i, pool.Length);
+            int pick = UnityEngine.Random.Range(i, i < available ? available : pool.Length);
             int temp = pool[i];
             pool[i] = pool[pick];
             pool[pick] = temp;
             slots[i] = pool[i];
-            remaining[i] = offers[slots[i]].Quantity;
+            remaining[i] = activeOffers[slots[i]].Quantity;
         }
     }
 

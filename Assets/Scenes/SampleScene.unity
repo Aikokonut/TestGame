@@ -577,9 +577,9 @@ Transform:
   m_GameObject: {fileID: 184044553}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 11.52, y: -4, z: 0}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
-  m_ConstrainProportionsScale: 1
+  m_LocalPosition: {x: 11.629999, y: -3.74, z: 0}
+  m_LocalScale: {x: 4.22, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -3231,6 +3231,7 @@ GameObject:
   - component: {fileID: 906313700}
   - component: {fileID: 906313703}
   - component: {fileID: 906313702}
+  - component: {fileID: 906313705}
   m_Layer: 0
   m_Name: Run
   m_TagString: Untagged
@@ -3251,6 +3252,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrapInventory
   entries: []
+--- !u!114 &906313705
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 906313698}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0afc7629daf540818313939233b5cc93, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrapUpgradeSystem
+  database: {fileID: 11400000, guid: 3ec2b80682ad4f0582d7384cff2c2525, type: 2}
+  purchasedIds: []
 --- !u!114 &906313700
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3265,6 +3280,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShopSystem
   economy: {fileID: 906313701}
   inventory: {fileID: 906313699}
+  upgrades: {fileID: 906313705}
+  upgradeDatabase: {fileID: 11400000, guid: 3ec2b80682ad4f0582d7384cff2c2525, type: 2}
   offers:
   - trap: {fileID: 11400000, guid: 5ec6dae7020a6e04194d95fefcf41ad3, type: 2}
     overridePrice: 0
@@ -3327,6 +3344,7 @@ MonoBehaviour:
   economy: {fileID: 906313701}
   shop: {fileID: 906313700}
   inventory: {fileID: 906313699}
+  upgrades: {fileID: 906313705}
   board: {fileID: 906313703}
   placement: {fileID: 2081605171}
   spawner: {fileID: 401441727}
@@ -3349,6 +3367,7 @@ MonoBehaviour:
   grid: {fileID: 594739764}
   placement: {fileID: 2081605171}
   database: {fileID: 11400000, guid: 94174b03d7b13574ebf7bc5639a31800, type: 2}
+  upgrades: {fileID: 906313705}
   savedLayout: []
 --- !u!4 &906313704
 Transform:
@@ -5595,9 +5614,9 @@ Transform:
   m_GameObject: {fileID: 1663911974}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 23.7, y: -4, z: 0}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
-  m_ConstrainProportionsScale: 1
+  m_LocalPosition: {x: 23.81, y: -3.74, z: 0}
+  m_LocalScale: {x: 4.22, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -5764,9 +5783,9 @@ Transform:
   m_GameObject: {fileID: 1754455553}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 17.1, y: -4, z: 0}
-  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
-  m_ConstrainProportionsScale: 1
+  m_LocalPosition: {x: 17.21, y: -3.74, z: 0}
+  m_LocalScale: {x: 4.22, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

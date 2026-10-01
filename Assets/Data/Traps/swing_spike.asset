@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d258050e563e3f4194679d4b8e6c019, type: 3}
   m_Name: swing_spike
   m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
-  id: 
+  id: swing_spike
   displayName: Swing Spike
   icon: {fileID: 21300000, guid: 4500527282231734cb6b89d0f9cbab8b, type: 3}
   prefab: {fileID: 1956683954896599407, guid: 45c9944229e69ec4db45cec6432fd7ef, type: 3}
