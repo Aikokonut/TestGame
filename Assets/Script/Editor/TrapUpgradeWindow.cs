@@ -1,33 +1,37 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
 
 public class TrapUpgradeWindow : EditorWindow
 {
-    private const string FeatureFolder = "Assets/Data/TrapData/Features";
-    private const string UpgradeFolder = "Assets/Data/TrapData/Upgrades";
+    private const float SidebarWidth = 230f;
+    private const float NodeWidth = 200f;
+    private const float NodeHeight = 60f;
+    private const float GapX = 56f;
+    private const float GapY = 14f;
+    private const float Padding = 14f;
 
-    [SerializeField] private TrapDatabase trapDatabase;
-    [SerializeField] private UpgradeDatabase upgradeDatabase;
-    [SerializeField] private int selectedIndex;
-    [SerializeField] private string newSpecialName = "New Special";
-    [SerializeField] private string newUpgradeName = "New Upgrade";
+    private static readonly Color TreeBackground = new Color(0.16f, 0.16f, 0.17f);
+    private static readonly Color LinkColor = new Color(0.85f, 0.85f, 0.85f, 0.8f);
+    private static readonly Color BadLinkColor = new Color(1f, 0.35f, 0.3f, 0.9f);
 
-    private readonly List<UpgradeData> allUpgrades = new List<UpgradeData>();
-    private readonly List<UpgradeData> trapUpgrades = new List<UpgradeData>();
-    private readonly List<UpgradeData> unassignedUpgrades = new List<UpgradeData>();
-    private readonly List<TrapFeature> prefabFeatures = new List<TrapFeature>();
-    private readonly Dictionary<UpgradeData, Editor> editors = new Dictionary<UpgradeData, Editor>();
-    private readonly HashSet<UpgradeData> expanded = new HashSet<UpgradeData>();
-    private GenericMenu.MenuFunction2 onSpecialTypeSelected;
-    private TrapDefinition selectedTrap;
-    private SerializedObject specialsObject;
+    [SerializeField] private TrapDefinition selectedTrap;
+    [SerializeField] private UpgradeData selectedUpgrade;
+
+    private readonly List<UpgradeData> nodes = new List<UpgradeData>();
+    private readonly Dictionary<UpgradeData, int> depths = new Dictionary<UpgradeData, int>();
+    private readonly Dictionary<UpgradeData, Rect> rects = new Dictionary<UpgradeData, Rect>();
+    private readonly List<int> columnRows = new List<int>();
+    private Comparison<UpgradeData> nodeComparison;
+    private GenericMenu.MenuFunction2 onFeatureTypePicked;
+    private Editor upgradeEditor;
     private Vector2 listScroll;
     private Vector2 detailScroll;
-    private bool dirty = true;
+    private GUIStyle titleStyle;
+    private GUIStyle textStyle;
+    private GUIStyle warningStyle;
 
     [MenuItem("Tools/Trap Upgrades")]
     public static void Open()
@@ -35,577 +39,396 @@ public class TrapUpgradeWindow : EditorWindow
         GetWindow<TrapUpgradeWindow>("Trap Upgrades");
     }
 
+    public static void Open(TrapDefinition trap)
+    {
+        TrapUpgradeWindow window = GetWindow<TrapUpgradeWindow>("Trap Upgrades");
+        window.selectedTrap = trap;
+        window.selectedUpgrade = null;
+        window.Repaint();
+    }
+
     private void OnEnable()
     {
-        onSpecialTypeSelected = OnSpecialTypeSelected;
-        if (trapDatabase == null)
-        {
-            trapDatabase = FindAsset<TrapDatabase>();
-        }
-        if (upgradeDatabase == null)
-        {
-            upgradeDatabase = FindAsset<UpgradeDatabase>();
-        }
-        dirty = true;
+        nodeComparison = CompareNodes;
+        onFeatureTypePicked = OnFeatureTypePicked;
     }
 
     private void OnDisable()
     {
-        foreach (KeyValuePair<UpgradeData, Editor> pair in editors)
+        if (upgradeEditor != null)
         {
-            if (pair.Value != null)
-            {
-                DestroyImmediate(pair.Value);
-            }
+            DestroyImmediate(upgradeEditor);
+            upgradeEditor = null;
         }
-        editors.Clear();
     }
 
     private void OnFocus()
     {
-        dirty = true;
+        TrapEditorUtility.Invalidate();
+        Repaint();
     }
 
     private void OnProjectChange()
     {
-        dirty = true;
         Repaint();
     }
 
     private void OnGUI()
     {
-        if (dirty && Event.current.type == EventType.Layout)
+        EnsureStyles();
+        List<TrapDefinition> traps = TrapEditorUtility.Traps;
+        if (selectedTrap == null && traps.Count > 0)
         {
-            dirty = false;
-            Refresh();
+            selectedTrap = traps[0];
         }
-
-        DrawToolbar();
-        if (trapDatabase == null)
-        {
-            EditorGUILayout.HelpBox("Assign a Trap Database.", MessageType.Error);
-            return;
-        }
-        if (upgradeDatabase == null)
-        {
-            EditorGUILayout.HelpBox("Assign an Upgrade Database. Upgrades outside the database never appear in the shop.", MessageType.Warning);
-        }
-
         EditorGUILayout.BeginHorizontal();
-        DrawTrapList();
-        DrawDetails();
+        DrawSidebar(traps);
+        DrawMain();
         EditorGUILayout.EndHorizontal();
     }
 
-    private void Refresh()
+    private void DrawSidebar(List<TrapDefinition> traps)
     {
-        allUpgrades.Clear();
-        unassignedUpgrades.Clear();
-        trapUpgrades.Clear();
-        prefabFeatures.Clear();
-        specialsObject = null;
-        selectedTrap = null;
-
-        string[] guids = AssetDatabase.FindAssets("t:UpgradeData");
-        for (int i = 0; i < guids.Length; i++)
-        {
-            UpgradeData upgrade = AssetDatabase.LoadAssetAtPath<UpgradeData>(AssetDatabase.GUIDToAssetPath(guids[i]));
-            if (upgrade == null)
-            {
-                continue;
-            }
-            allUpgrades.Add(upgrade);
-            if (upgrade.TargetTrap == null)
-            {
-                unassignedUpgrades.Add(upgrade);
-            }
-        }
-
-        if (trapDatabase == null || trapDatabase.Count == 0)
-        {
-            return;
-        }
-        selectedIndex = Mathf.Clamp(selectedIndex, 0, trapDatabase.Count - 1);
-        selectedTrap = trapDatabase.Get(selectedIndex);
-        if (selectedTrap == null)
-        {
-            return;
-        }
-
-        for (int i = 0; i < allUpgrades.Count; i++)
-        {
-            if (allUpgrades[i].TargetTrap == selectedTrap)
-            {
-                trapUpgrades.Add(allUpgrades[i]);
-            }
-        }
-
-        GameObject prefab = selectedTrap.Prefab;
-        if (prefab == null)
-        {
-            return;
-        }
-        TrapSpecials specials = prefab.GetComponent<TrapSpecials>();
-        if (specials != null)
-        {
-            specialsObject = new SerializedObject(specials);
-            for (int i = 0; i < specials.Count; i++)
-            {
-                TrapSpecial special = specials.Get(i);
-                if (special != null && special.Feature != null && !prefabFeatures.Contains(special.Feature))
-                {
-                    prefabFeatures.Add(special.Feature);
-                }
-            }
-        }
-        TrapFeatureToggle[] toggles = prefab.GetComponentsInChildren<TrapFeatureToggle>(true);
-        for (int i = 0; i < toggles.Length; i++)
-        {
-            SerializedObject toggle = new SerializedObject(toggles[i]);
-            TrapFeature feature = toggle.FindProperty("feature").objectReferenceValue as TrapFeature;
-            if (feature != null && !prefabFeatures.Contains(feature))
-            {
-                prefabFeatures.Add(feature);
-            }
-        }
-    }
-
-    private void DrawToolbar()
-    {
-        EditorGUILayout.BeginHorizontal(EditorStyles.toolbar);
-        EditorGUI.BeginChangeCheck();
-        trapDatabase = (TrapDatabase)EditorGUILayout.ObjectField(trapDatabase, typeof(TrapDatabase), false, GUILayout.Width(220f));
-        upgradeDatabase = (UpgradeDatabase)EditorGUILayout.ObjectField(upgradeDatabase, typeof(UpgradeDatabase), false, GUILayout.Width(220f));
-        if (EditorGUI.EndChangeCheck())
-        {
-            dirty = true;
-        }
-        GUILayout.FlexibleSpace();
-        if (GUILayout.Button("Refresh", EditorStyles.toolbarButton))
-        {
-            dirty = true;
-        }
-        EditorGUILayout.EndHorizontal();
-    }
-
-    private void DrawTrapList()
-    {
-        EditorGUILayout.BeginVertical(GUILayout.Width(200f));
+        EditorGUILayout.BeginVertical(GUILayout.Width(SidebarWidth));
         listScroll = EditorGUILayout.BeginScrollView(listScroll);
-        for (int i = 0; i < trapDatabase.Count; i++)
+
+        EditorGUILayout.LabelField("Traps", EditorStyles.boldLabel);
+        for (int i = 0; i < traps.Count; i++)
         {
-            TrapDefinition trap = trapDatabase.Get(i);
-            string label = trap != null ? trap.DisplayName + "  (" + CountUpgrades(trap) + ")" : "(missing)";
-            bool selected = i == selectedIndex;
+            TrapDefinition trap = traps[i];
+            bool selected = trap == selectedTrap;
+            string label = UpgradeText.GetTrapName(trap) + "   (" + CountUpgrades(trap) + ")";
             if (GUILayout.Toggle(selected, label, "Button") && !selected)
             {
-                selectedIndex = i;
-                dirty = true;
+                selectedTrap = trap;
+                selectedUpgrade = null;
                 GUI.FocusControl(null);
             }
         }
-        EditorGUILayout.EndScrollView();
 
-        if (unassignedUpgrades.Count > 0)
+        EditorGUILayout.Space(10f);
+        EditorGUILayout.LabelField("Branches", EditorStyles.boldLabel);
+        List<UpgradeBranch> branches = TrapEditorUtility.Branches;
+        for (int i = 0; i < branches.Count; i++)
         {
-            EditorGUILayout.HelpBox(unassignedUpgrades.Count + " upgrade(s) have no Target Trap and are never sold.", MessageType.Warning);
-            for (int i = 0; i < unassignedUpgrades.Count; i++)
+            Rect row = EditorGUILayout.GetControlRect();
+            EditorGUI.DrawRect(new Rect(row.x, row.y + 3f, 12f, row.height - 6f), branches[i].Color);
+            if (GUI.Button(new Rect(row.x + 18f, row.y, row.width - 18f, row.height), branches[i].DisplayName, EditorStyles.label))
             {
-                if (GUILayout.Button(unassignedUpgrades[i].name, EditorStyles.miniButton))
-                {
-                    Ping(unassignedUpgrades[i]);
-                }
+                TrapEditorUtility.Ping(branches[i]);
             }
         }
+        if (GUILayout.Button("+ New Branch", EditorStyles.miniButton))
+        {
+            TrapEditorUtility.Ping(TrapEditorUtility.CreateBranch("New Branch"));
+            GUIUtility.ExitGUI();
+        }
+
+        EditorGUILayout.Space(10f);
+        if (TrapEditorUtility.FirstDatabase == null)
+        {
+            EditorGUILayout.HelpBox("No Upgrade Database. The shop cannot find any upgrade.", MessageType.Error);
+            if (GUILayout.Button("Create Upgrade Database"))
+            {
+                CreateDatabase();
+                GUIUtility.ExitGUI();
+            }
+        }
+        EditorGUILayout.HelpBox(
+            "How to add an upgrade\n" +
+            "1. Pick a trap on the left.\n" +
+            "2. Check its Base Stats and Supported Features (Edit Trap).\n" +
+            "3. Press '+ New Upgrade' or '+' on a box to add a follow-up.\n" +
+            "4. Fill steps 1-5 below the tree.\n" +
+            "5. Fix everything listed under 'Check'.\n\n" +
+            "Tree: arrows = Requires, red dots = Excludes, colour = branch, ★ = opens a branch.", MessageType.None);
+
+        EditorGUILayout.EndScrollView();
         EditorGUILayout.EndVertical();
     }
 
-    private void DrawDetails()
+    private void DrawMain()
     {
         EditorGUILayout.BeginVertical();
         detailScroll = EditorGUILayout.BeginScrollView(detailScroll);
         if (selectedTrap == null)
         {
-            EditorGUILayout.HelpBox("Select a trap.", MessageType.Info);
+            EditorGUILayout.HelpBox("Create a Trap Definition first (Create > Traps > Trap Definition).", MessageType.Info);
         }
         else
         {
-            DrawHeader();
-            DrawSpecials();
-            DrawUpgrades();
+            DrawTrapHeader();
+            CollectNodes();
+            DrawTree();
+            DrawSelected();
         }
         EditorGUILayout.EndScrollView();
         EditorGUILayout.EndVertical();
     }
 
-    private void DrawHeader()
+    private void DrawTrapHeader()
     {
-        EditorGUILayout.LabelField(selectedTrap.DisplayName, EditorStyles.largeLabel);
-        using (new EditorGUI.DisabledScope(true))
-        {
-            EditorGUILayout.ObjectField("Trap", selectedTrap, typeof(TrapDefinition), false);
-            EditorGUILayout.ObjectField("Prefab", selectedTrap.Prefab, typeof(GameObject), false);
-        }
-        if (string.IsNullOrEmpty(selectedTrap.Id))
-        {
-            EditorGUILayout.HelpBox("This trap has no ID. Inventory and save data need it.", MessageType.Warning);
-        }
-        if (selectedTrap.Prefab == null)
-        {
-            EditorGUILayout.HelpBox("This trap has no prefab.", MessageType.Error);
-        }
-    }
-
-    private void DrawSpecials()
-    {
-        DrawSection("Specials");
-        if (selectedTrap.Prefab == null)
-        {
-            return;
-        }
-
-        if (specialsObject == null)
-        {
-            EditorGUILayout.LabelField("No specials yet.", EditorStyles.miniLabel);
-        }
-        else
-        {
-            specialsObject.Update();
-            SerializedProperty list = specialsObject.FindProperty("specials");
-            for (int i = 0; i < list.arraySize; i++)
-            {
-                SerializedProperty element = list.GetArrayElementAtIndex(i);
-                EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-                EditorGUILayout.LabelField(TrapSpecialEditorUtility.GetLabel(element), EditorStyles.boldLabel);
-                TrapSpecialEditorUtility.DrawFields(element);
-                SerializedProperty feature = element.FindPropertyRelative("feature");
-                if (feature != null)
-                {
-                    DrawSaleStatus(feature.objectReferenceValue as TrapFeature);
-                }
-                EditorGUILayout.EndVertical();
-            }
-            if (specialsObject.ApplyModifiedProperties())
-            {
-                dirty = true;
-            }
-        }
-
+        TrapEditorUtility.DrawBanner(UpgradeText.GetTrapName(selectedTrap), CountUpgrades(selectedTrap) + " upgrades", TrapEditorUtility.TrapColor);
         EditorGUILayout.BeginHorizontal();
-        newSpecialName = EditorGUILayout.TextField("New Special Name", newSpecialName);
-        if (GUILayout.Button("+ Add Special", GUILayout.Width(110f)))
+        if (GUILayout.Button("Edit Trap"))
         {
-            TrapSpecialEditorUtility.ShowTypeMenu(onSpecialTypeSelected);
+            TrapEditorUtility.Ping(selectedTrap);
+        }
+        if (GUILayout.Button("+ New Upgrade"))
+        {
+            selectedUpgrade = TrapEditorUtility.CreateUpgrade("New Upgrade", selectedTrap, null, null);
+            GUIUtility.ExitGUI();
+        }
+        if (GUILayout.Button("+ New Feature..."))
+        {
+            TrapEditorUtility.ShowFeatureTypeMenu(onFeatureTypePicked);
         }
         EditorGUILayout.EndHorizontal();
+
+        StringBuilder builder = new StringBuilder(128);
+        builder.Append("Base Stats: ");
+        if (selectedTrap.BaseStatCount == 0)
+        {
+            builder.Append("none (open the trap and press 'Add Stats From Prefab')");
+        }
+        for (int i = 0; i < selectedTrap.BaseStatCount; i++)
+        {
+            TrapStatValue stat = selectedTrap.GetBaseStatAt(i);
+            builder.Append(i > 0 ? ",  " : string.Empty).Append(UpgradeText.GetStatName(stat.Stat)).Append(' ').Append(UpgradeText.FormatValue(stat.Value));
+        }
+        builder.Append("\nFeatures: ");
+        if (selectedTrap.FeatureCount == 0)
+        {
+            builder.Append("none");
+        }
+        for (int i = 0; i < selectedTrap.FeatureCount; i++)
+        {
+            builder.Append(i > 0 ? ",  " : string.Empty).Append(UpgradeText.GetFeatureName(selectedTrap.GetFeature(i)));
+        }
+        EditorGUILayout.HelpBox(builder.ToString(), MessageType.None);
     }
 
-    private void DrawSaleStatus(TrapFeature feature)
+    private void CollectNodes()
     {
-        if (feature == null)
+        nodes.Clear();
+        depths.Clear();
+        List<UpgradeData> all = TrapEditorUtility.Upgrades;
+        for (int i = 0; i < all.Count; i++)
         {
-            EditorGUILayout.HelpBox("Assign a Trap Feature so this special can be unlocked.", MessageType.Error);
-            return;
-        }
-        UpgradeData seller = FindSeller(feature);
-        if (seller == null)
-        {
-            EditorGUILayout.HelpBox("Not sold in the shop. Players cannot unlock this special.", MessageType.Warning);
-            if (GUILayout.Button("Create Shop Upgrade"))
+            if (all[i] != null && all[i].Targets(selectedTrap))
             {
-                CreateUpgrade(selectedTrap, feature, TrapSpecialEditorUtility.GetFeatureName(feature));
-                GUIUtility.ExitGUI();
+                nodes.Add(all[i]);
             }
-            return;
         }
-        if (upgradeDatabase != null && !IsInDatabase(seller))
+        nodes.Sort(nodeComparison);
+        for (int i = 0; i < nodes.Count; i++)
         {
-            EditorGUILayout.HelpBox("Sold by '" + GetName(seller) + "' but it is not in the Upgrade Database.", MessageType.Warning);
-            if (GUILayout.Button("Add To Database"))
-            {
-                AddToDatabase(seller);
-                GUIUtility.ExitGUI();
-            }
-            return;
+            GetDepth(nodes[i], 0);
         }
-        EditorGUILayout.HelpBox("Sold as '" + GetName(seller) + "' for $" + seller.Cost + ".", MessageType.Info);
     }
 
-    private void DrawUpgrades()
+    private int GetDepth(UpgradeData upgrade, int guard)
     {
-        DrawSection("Upgrades");
-        if (trapUpgrades.Count == 0)
+        int depth;
+        if (depths.TryGetValue(upgrade, out depth))
         {
-            EditorGUILayout.LabelField("No upgrades yet.", EditorStyles.miniLabel);
+            return depth;
         }
-        for (int i = 0; i < trapUpgrades.Count; i++)
+        depth = 0;
+        if (guard < 16)
         {
-            DrawUpgrade(trapUpgrades[i]);
+            for (int i = 0; i < upgrade.RequirementCount; i++)
+            {
+                UpgradeData requirement = upgrade.GetRequirement(i);
+                if (requirement != null && requirement != upgrade && nodes.Contains(requirement))
+                {
+                    depth = Mathf.Max(depth, GetDepth(requirement, guard + 1) + 1);
+                }
+            }
+        }
+        depths[upgrade] = depth;
+        return depth;
+    }
+
+    private void DrawTree()
+    {
+        TrapEditorUtility.DrawSection("Upgrade Tree", "Click a box to edit it below. '+' adds an upgrade that requires it.");
+        if (nodes.Count == 0)
+        {
+            EditorGUILayout.HelpBox("No upgrades for this trap yet. Press '+ New Upgrade'.", MessageType.Info);
+            return;
+        }
+
+        int maxDepth = 0;
+        columnRows.Clear();
+        rects.Clear();
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            int depth = depths[nodes[i]];
+            while (columnRows.Count <= depth)
+            {
+                columnRows.Add(0);
+            }
+            int row = columnRows[depth];
+            columnRows[depth] = row + 1;
+            maxDepth = Mathf.Max(maxDepth, depth);
+            rects[nodes[i]] = new Rect(Padding + depth * (NodeWidth + GapX), Padding + row * (NodeHeight + GapY), NodeWidth, NodeHeight);
+        }
+        int maxRows = 0;
+        for (int i = 0; i < columnRows.Count; i++)
+        {
+            maxRows = Mathf.Max(maxRows, columnRows[i]);
+        }
+        float width = Padding * 2f + (maxDepth + 1) * NodeWidth + maxDepth * GapX;
+        float height = Padding * 2f + maxRows * NodeHeight + (maxRows - 1) * GapY;
+        Rect area = GUILayoutUtility.GetRect(width, height, GUILayout.Width(width), GUILayout.Height(height));
+        if (Event.current.type == EventType.Layout)
+        {
+            return;
+        }
+        EditorGUI.DrawRect(area, TreeBackground);
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            UpgradeData upgrade = nodes[i];
+            Rect rect = rects[upgrade];
+            rect.position += area.position;
+            rects[upgrade] = rect;
+        }
+        DrawLinks();
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            DrawNode(nodes[i], rects[nodes[i]]);
+        }
+    }
+
+    private void DrawLinks()
+    {
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            UpgradeData upgrade = nodes[i];
+            Rect to = rects[upgrade];
+            for (int r = 0; r < upgrade.RequirementCount; r++)
+            {
+                UpgradeData requirement = upgrade.GetRequirement(r);
+                Rect from;
+                if (requirement == null || !rects.TryGetValue(requirement, out from))
+                {
+                    continue;
+                }
+                bool bad = upgrade.Branch != null && requirement.Branch != null && upgrade.Branch != requirement.Branch;
+                Vector3 start = new Vector3(from.xMax, from.center.y, 0f);
+                Vector3 end = new Vector3(to.xMin, to.center.y, 0f);
+                Handles.DrawBezier(start, end, start + Vector3.right * 28f, end + Vector3.left * 28f, bad ? BadLinkColor : LinkColor, null, 2.5f);
+            }
+            for (int e = 0; e < upgrade.ExcludeCount; e++)
+            {
+                UpgradeData exclude = upgrade.GetExclude(e);
+                Rect other;
+                if (exclude == null || !rects.TryGetValue(exclude, out other))
+                {
+                    continue;
+                }
+                Handles.color = BadLinkColor;
+                Handles.DrawDottedLine(to.center, other.center, 4f);
+            }
+        }
+        Handles.color = Color.white;
+    }
+
+    private void DrawNode(UpgradeData upgrade, Rect rect)
+    {
+        bool selected = upgrade == selectedUpgrade;
+        Color color = TrapEditorUtility.GetUpgradeColor(upgrade);
+        EditorGUI.DrawRect(rect, selected ? Color.white : Color.black);
+        Rect inner = new Rect(rect.x + 2f, rect.y + 2f, rect.width - 4f, rect.height - 4f);
+        EditorGUI.DrawRect(inner, Color.Lerp(color, Color.black, 0.45f));
+        EditorGUI.DrawRect(new Rect(inner.x, inner.y, 5f, inner.height), color);
+
+        Rect line = new Rect(inner.x + 9f, inner.y + 2f, inner.width - 34f, 18f);
+        GUI.Label(line, (upgrade.IsBranchRoot ? "★ " : string.Empty) + upgrade.DisplayName, titleStyle);
+        line = new Rect(inner.x + 9f, inner.y + 20f, inner.width - 12f, 16f);
+        GUI.Label(line, UpgradeText.Summarize(upgrade), textStyle);
+        line.y += 16f;
+        string footer = "$" + upgrade.Cost;
+        if (upgrade.Branch != null)
+        {
+            footer += "   " + upgrade.Branch.DisplayName;
+        }
+        if (upgrade.TargetMode != UpgradeTargetMode.OneTrap)
+        {
+            footer += "   (" + UpgradeText.DescribeTarget(upgrade) + ")";
+        }
+        GUI.Label(line, footer, textStyle);
+
+        int problems = UpgradeValidator.CountProblems(upgrade);
+        if (problems > 0)
+        {
+            GUI.Label(new Rect(inner.xMax - 44f, line.y, 42f, 16f), "⚠ " + problems, warningStyle);
+        }
+
+        if (GUI.Button(new Rect(inner.xMax - 22f, inner.y + 2f, 20f, 18f), new GUIContent("+", "Add an upgrade that requires this one"), EditorStyles.miniButton))
+        {
+            selectedUpgrade = TrapEditorUtility.CreateUpgrade("New Upgrade", selectedTrap, null, upgrade);
+            GUIUtility.ExitGUI();
+        }
+        if (GUI.Button(rect, GUIContent.none, GUIStyle.none))
+        {
+            selectedUpgrade = upgrade;
+            GUI.FocusControl(null);
+        }
+    }
+
+    private void DrawSelected()
+    {
+        TrapEditorUtility.DrawSection("Selected Upgrade", null);
+        if (selectedUpgrade == null)
+        {
+            EditorGUILayout.HelpBox("Click a box in the tree to edit it here.", MessageType.None);
+            return;
         }
         EditorGUILayout.BeginHorizontal();
-        newUpgradeName = EditorGUILayout.TextField("New Upgrade Name", newUpgradeName);
-        if (GUILayout.Button("+ New Upgrade", GUILayout.Width(110f)))
+        if (GUILayout.Button("Show In Project"))
         {
-            CreateUpgrade(selectedTrap, null, newUpgradeName);
+            TrapEditorUtility.Ping(selectedUpgrade);
+        }
+        if (GUILayout.Button("+ Follow-up Upgrade"))
+        {
+            selectedUpgrade = TrapEditorUtility.CreateUpgrade("New Upgrade", selectedTrap, null, selectedUpgrade);
+            GUIUtility.ExitGUI();
+        }
+        if (GUILayout.Button("Delete"))
+        {
+            if (EditorUtility.DisplayDialog("Delete Upgrade", "Delete '" + selectedUpgrade.DisplayName + "'? Players who bought it will lose it.", "Delete", "Cancel"))
+            {
+                TrapEditorUtility.DeleteUpgrade(selectedUpgrade);
+                selectedUpgrade = null;
+            }
             GUIUtility.ExitGUI();
         }
         EditorGUILayout.EndHorizontal();
-    }
-
-    private void DrawUpgrade(UpgradeData upgrade)
-    {
-        if (upgrade == null)
-        {
-            return;
-        }
+        Editor.CreateCachedEditor(selectedUpgrade, null, ref upgradeEditor);
         EditorGUILayout.BeginVertical(EditorStyles.helpBox);
-        EditorGUILayout.BeginHorizontal();
-        bool wasOpen = expanded.Contains(upgrade);
-        bool open = EditorGUILayout.Foldout(wasOpen, GetName(upgrade) + "    $" + upgrade.Cost + "    " + Describe(upgrade), true);
-        if (open != wasOpen)
-        {
-            if (open)
-            {
-                expanded.Add(upgrade);
-            }
-            else
-            {
-                expanded.Remove(upgrade);
-            }
-        }
-        if (GUILayout.Button("Select", EditorStyles.miniButton, GUILayout.Width(50f)))
-        {
-            Ping(upgrade);
-        }
-        if (GUILayout.Button("Delete", EditorStyles.miniButton, GUILayout.Width(50f)))
-        {
-            if (EditorUtility.DisplayDialog("Delete Upgrade", "Delete '" + GetName(upgrade) + "'? Saves that bought it will lose it.", "Delete", "Cancel"))
-            {
-                DeleteUpgrade(upgrade);
-                GUIUtility.ExitGUI();
-            }
-        }
-        EditorGUILayout.EndHorizontal();
-
-        DrawValidation(upgrade);
-
-        if (open)
-        {
-            EditorGUI.BeginChangeCheck();
-            GetEditor(upgrade).OnInspectorGUI();
-            if (EditorGUI.EndChangeCheck())
-            {
-                dirty = true;
-            }
-        }
+        upgradeEditor.OnInspectorGUI();
         EditorGUILayout.EndVertical();
     }
 
-    private void DrawValidation(UpgradeData upgrade)
+    private void OnFeatureTypePicked(object userData)
     {
-        bool badId = string.IsNullOrEmpty(upgrade.Id);
-        if (badId)
-        {
-            EditorGUILayout.HelpBox("ID is empty. The shop skips upgrades without an ID.", MessageType.Error);
-        }
-        else if (IsIdTaken(upgrade.Id, upgrade))
-        {
-            badId = true;
-            EditorGUILayout.HelpBox("ID '" + upgrade.Id + "' is used by another upgrade. Only one of them is sold.", MessageType.Error);
-        }
-        if (badId && GUILayout.Button("Auto ID"))
-        {
-            SetId(upgrade, MakeUniqueId(MakeId(selectedTrap, GetName(upgrade)), upgrade));
-            GUIUtility.ExitGUI();
-        }
-
-        if (upgradeDatabase != null && !IsInDatabase(upgrade))
-        {
-            EditorGUILayout.HelpBox("Not in the Upgrade Database, so it never appears in the shop.", MessageType.Warning);
-            if (GUILayout.Button("Add To Database"))
-            {
-                AddToDatabase(upgrade);
-                GUIUtility.ExitGUI();
-            }
-        }
-
-        if (upgrade.EffectCount == 0)
-        {
-            EditorGUILayout.HelpBox("No effects. Buying it does nothing.", MessageType.Warning);
-        }
-        for (int i = 0; i < upgrade.EffectCount; i++)
-        {
-            UpgradeEffect effect = upgrade.GetEffect(i);
-            if (effect == null || effect.Type != UpgradeEffectType.UnlockFeature)
-            {
-                continue;
-            }
-            if (effect.Feature == null)
-            {
-                EditorGUILayout.HelpBox("Effect " + (i + 1) + ": no feature assigned.", MessageType.Error);
-            }
-            else if (!prefabFeatures.Contains(effect.Feature))
-            {
-                EditorGUILayout.HelpBox("Effect " + (i + 1) + ": '" + TrapSpecialEditorUtility.GetFeatureName(effect.Feature) + "' is not on the " + selectedTrap.DisplayName + " prefab, so unlocking it does nothing.", MessageType.Error);
-            }
-        }
-    }
-
-    private void OnSpecialTypeSelected(object userData)
-    {
-        if (selectedTrap == null || selectedTrap.Prefab == null)
+        if (selectedTrap == null)
         {
             return;
         }
-        string name = string.IsNullOrEmpty(newSpecialName) ? TrapSpecialEditorUtility.GetTypeName((Type)userData) : newSpecialName;
-        TrapFeature feature = CreateFeature(selectedTrap, name);
-        string path = AssetDatabase.GetAssetPath(selectedTrap.Prefab);
-        GameObject root = PrefabUtility.LoadPrefabContents(path);
-        try
-        {
-            TrapSpecials specials = root.GetComponent<TrapSpecials>();
-            if (specials == null)
-            {
-                specials = root.AddComponent<TrapSpecials>();
-            }
-            TrapSpecialEditorUtility.AddSpecial(new SerializedObject(specials), (Type)userData, feature);
-            PrefabUtility.SaveAsPrefabAsset(root, path);
-        }
-        finally
-        {
-            PrefabUtility.UnloadPrefabContents(root);
-        }
-        CreateUpgrade(selectedTrap, feature, name);
-        dirty = true;
-        Repaint();
-    }
-
-    private TrapFeature CreateFeature(TrapDefinition trap, string name)
-    {
-        EnsureFolder(FeatureFolder);
-        TrapFeature feature = CreateInstance<TrapFeature>();
-        SerializedObject data = new SerializedObject(feature);
-        data.FindProperty("displayName").stringValue = name;
-        data.ApplyModifiedPropertiesWithoutUndo();
-        AssetDatabase.CreateAsset(feature, AssetDatabase.GenerateUniqueAssetPath(FeatureFolder + "/" + MakeId(trap, name) + ".asset"));
-        return feature;
-    }
-
-    private void CreateUpgrade(TrapDefinition trap, TrapFeature feature, string name)
-    {
-        string id = MakeUniqueId(MakeId(trap, name), null);
-        UpgradeData upgrade = CreateInstance<UpgradeData>();
-        SerializedObject data = new SerializedObject(upgrade);
-        data.FindProperty("id").stringValue = id;
-        data.FindProperty("displayName").stringValue = name;
-        data.FindProperty("description").stringValue = feature != null ? feature.Description : string.Empty;
-        data.FindProperty("icon").objectReferenceValue = feature != null && feature.Icon != null ? feature.Icon : trap.Icon;
-        data.FindProperty("targetTrap").objectReferenceValue = trap;
-        SerializedProperty effects = data.FindProperty("effects");
-        effects.arraySize = 1;
-        SerializedProperty effect = effects.GetArrayElementAtIndex(0);
-        effect.FindPropertyRelative("type").enumValueIndex = feature != null ? (int)UpgradeEffectType.UnlockFeature : (int)UpgradeEffectType.ModifyStat;
-        effect.FindPropertyRelative("feature").objectReferenceValue = feature;
-        effect.isExpanded = true;
-        data.ApplyModifiedPropertiesWithoutUndo();
-
-        EnsureFolder(UpgradeFolder);
-        AssetDatabase.CreateAsset(upgrade, AssetDatabase.GenerateUniqueAssetPath(UpgradeFolder + "/" + id + ".asset"));
-        AddToDatabase(upgrade);
-        AssetDatabase.SaveAssets();
-        expanded.Add(upgrade);
-        dirty = true;
-    }
-
-    private void DeleteUpgrade(UpgradeData upgrade)
-    {
-        if (upgradeDatabase != null)
-        {
-            SerializedObject database = new SerializedObject(upgradeDatabase);
-            SerializedProperty list = database.FindProperty("upgrades");
-            for (int i = list.arraySize - 1; i >= 0; i--)
-            {
-                SerializedProperty element = list.GetArrayElementAtIndex(i);
-                if (element.objectReferenceValue == upgrade)
-                {
-                    element.objectReferenceValue = null;
-                    list.DeleteArrayElementAtIndex(i);
-                }
-            }
-            database.ApplyModifiedPropertiesWithoutUndo();
-        }
-        Editor editor;
-        if (editors.TryGetValue(upgrade, out editor))
-        {
-            if (editor != null)
-            {
-                DestroyImmediate(editor);
-            }
-            editors.Remove(upgrade);
-        }
-        expanded.Remove(upgrade);
-        AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(upgrade));
-        AssetDatabase.SaveAssets();
-        dirty = true;
-    }
-
-    private void AddToDatabase(UpgradeData upgrade)
-    {
-        if (upgradeDatabase == null || IsInDatabase(upgrade))
-        {
-            return;
-        }
-        SerializedObject database = new SerializedObject(upgradeDatabase);
-        SerializedProperty list = database.FindProperty("upgrades");
-        int index = list.arraySize;
-        list.arraySize = index + 1;
-        list.GetArrayElementAtIndex(index).objectReferenceValue = upgrade;
-        database.ApplyModifiedProperties();
-        AssetDatabase.SaveAssets();
-        dirty = true;
-    }
-
-    private bool IsInDatabase(UpgradeData upgrade)
-    {
-        if (upgradeDatabase == null)
-        {
-            return false;
-        }
-        for (int i = 0; i < upgradeDatabase.Count; i++)
-        {
-            if (upgradeDatabase.Get(i) == upgrade)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private UpgradeData FindSeller(TrapFeature feature)
-    {
-        UpgradeData fallback = null;
-        for (int i = 0; i < trapUpgrades.Count; i++)
-        {
-            UpgradeData upgrade = trapUpgrades[i];
-            if (!upgrade.Unlocks(feature))
-            {
-                continue;
-            }
-            if (upgradeDatabase == null || IsInDatabase(upgrade))
-            {
-                return upgrade;
-            }
-            fallback = upgrade;
-        }
-        return fallback;
+        Type type = (Type)userData;
+        TrapEditorUtility.Ping(TrapEditorUtility.CreateFeature(type, "New " + TrapEditorUtility.GetFeatureTypeName(type), selectedTrap));
     }
 
     private int CountUpgrades(TrapDefinition trap)
     {
         int count = 0;
-        for (int i = 0; i < allUpgrades.Count; i++)
+        List<UpgradeData> all = TrapEditorUtility.Upgrades;
+        for (int i = 0; i < all.Count; i++)
         {
-            if (allUpgrades[i].TargetTrap == trap)
+            if (all[i] != null && all[i].Targets(trap))
             {
                 count++;
             }
@@ -613,153 +436,46 @@ public class TrapUpgradeWindow : EditorWindow
         return count;
     }
 
-    private bool IsIdTaken(string id, UpgradeData self)
+    private static int CompareNodes(UpgradeData a, UpgradeData b)
     {
-        for (int i = 0; i < allUpgrades.Count; i++)
+        string branchA = a.Branch != null ? a.Branch.DisplayName : string.Empty;
+        string branchB = b.Branch != null ? b.Branch.DisplayName : string.Empty;
+        int byBranch = string.CompareOrdinal(branchA, branchB);
+        if (byBranch != 0)
         {
-            UpgradeData other = allUpgrades[i];
-            if (other != self && string.Equals(other.Id, id, StringComparison.Ordinal))
-            {
-                return true;
-            }
+            return byBranch;
         }
-        return false;
-    }
-
-    private string MakeUniqueId(string baseId, UpgradeData self)
-    {
-        string id = baseId;
-        int suffix = 2;
-        while (IsIdTaken(id, self))
+        if (a.IsBranchRoot != b.IsBranchRoot)
         {
-            id = baseId + "_" + suffix;
-            suffix++;
+            return a.IsBranchRoot ? -1 : 1;
         }
-        return id;
+        return string.CompareOrdinal(a.DisplayName, b.DisplayName);
     }
 
-    private static void SetId(UpgradeData upgrade, string id)
+    private static void CreateDatabase()
     {
-        SerializedObject data = new SerializedObject(upgrade);
-        data.FindProperty("id").stringValue = id;
-        data.ApplyModifiedProperties();
+        TrapEditorUtility.EnsureFolder("Assets/Data/TrapData");
+        UpgradeDatabase database = CreateInstance<UpgradeDatabase>();
+        AssetDatabase.CreateAsset(database, AssetDatabase.GenerateUniqueAssetPath("Assets/Data/TrapData/UpgradeDatabase.asset"));
+        AssetDatabase.SaveAssets();
+        TrapEditorUtility.Invalidate();
+        TrapEditorUtility.Ping(database);
     }
 
-    private static string MakeId(TrapDefinition trap, string name)
+    private void EnsureStyles()
     {
-        string prefix = string.IsNullOrEmpty(trap.Id) ? trap.name : trap.Id;
-        string normalized = (name ?? string.Empty).ToLowerInvariant().Replace('đ', 'd').Normalize(NormalizationForm.FormD);
-        StringBuilder builder = new StringBuilder(prefix.Length + normalized.Length + 1);
-        builder.Append(prefix).Append('_');
-        int start = builder.Length;
-        bool separator = true;
-        for (int i = 0; i < normalized.Length; i++)
-        {
-            char c = normalized[i];
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark)
-            {
-                continue;
-            }
-            if (c < 128 && char.IsLetterOrDigit(c))
-            {
-                builder.Append(c);
-                separator = false;
-            }
-            else if (!separator)
-            {
-                builder.Append('_');
-                separator = true;
-            }
-        }
-        if (builder.Length > start && builder[builder.Length - 1] == '_')
-        {
-            builder.Length--;
-        }
-        if (builder.Length == start)
-        {
-            builder.Append("upgrade");
-        }
-        return builder.ToString();
-    }
-
-    private static string Describe(UpgradeData upgrade)
-    {
-        StringBuilder builder = new StringBuilder();
-        for (int i = 0; i < upgrade.EffectCount; i++)
-        {
-            UpgradeEffect effect = upgrade.GetEffect(i);
-            if (effect == null)
-            {
-                continue;
-            }
-            if (builder.Length > 0)
-            {
-                builder.Append(", ");
-            }
-            if (effect.Type == UpgradeEffectType.UnlockFeature)
-            {
-                builder.Append("Unlock ").Append(TrapSpecialEditorUtility.GetFeatureName(effect.Feature));
-            }
-            else
-            {
-                builder.Append(ObjectNames.NicifyVariableName(effect.Stat.ToString())).Append(' ');
-                if (effect.Value >= 0f)
-                {
-                    builder.Append('+');
-                }
-                builder.Append(effect.Value.ToString("0.##"));
-                if (effect.Mode == StatModifierMode.Percent)
-                {
-                    builder.Append('%');
-                }
-            }
-        }
-        return builder.ToString();
-    }
-
-    private static string GetName(UpgradeData upgrade)
-    {
-        return string.IsNullOrEmpty(upgrade.DisplayName) ? upgrade.name : upgrade.DisplayName;
-    }
-
-    private Editor GetEditor(UpgradeData upgrade)
-    {
-        Editor editor;
-        editors.TryGetValue(upgrade, out editor);
-        Editor.CreateCachedEditor(upgrade, null, ref editor);
-        editors[upgrade] = editor;
-        return editor;
-    }
-
-    private static void DrawSection(string title)
-    {
-        EditorGUILayout.Space(8f);
-        EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
-        Rect line = EditorGUILayout.GetControlRect(false, 1f);
-        EditorGUI.DrawRect(line, new Color(0.5f, 0.5f, 0.5f, 0.5f));
-    }
-
-    private static void Ping(UnityEngine.Object target)
-    {
-        Selection.activeObject = target;
-        EditorGUIUtility.PingObject(target);
-    }
-
-    private static void EnsureFolder(string path)
-    {
-        if (AssetDatabase.IsValidFolder(path))
+        if (titleStyle != null)
         {
             return;
         }
-        int slash = path.LastIndexOf('/');
-        string parent = path.Substring(0, slash);
-        EnsureFolder(parent);
-        AssetDatabase.CreateFolder(parent, path.Substring(slash + 1));
-    }
-
-    private static T FindAsset<T>() where T : UnityEngine.Object
-    {
-        string[] guids = AssetDatabase.FindAssets("t:" + typeof(T).Name);
-        return guids.Length > 0 ? AssetDatabase.LoadAssetAtPath<T>(AssetDatabase.GUIDToAssetPath(guids[0])) : null;
+        titleStyle = new GUIStyle(EditorStyles.boldLabel);
+        titleStyle.normal.textColor = Color.white;
+        titleStyle.clipping = TextClipping.Clip;
+        textStyle = new GUIStyle(EditorStyles.miniLabel);
+        textStyle.normal.textColor = new Color(0.9f, 0.9f, 0.9f);
+        textStyle.clipping = TextClipping.Clip;
+        warningStyle = new GUIStyle(EditorStyles.miniBoldLabel);
+        warningStyle.normal.textColor = new Color(1f, 0.8f, 0.2f);
+        warningStyle.alignment = TextAnchor.MiddleRight;
     }
 }

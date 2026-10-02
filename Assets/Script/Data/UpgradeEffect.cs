@@ -6,31 +6,23 @@ public enum UpgradeEffectType
     UnlockFeature
 }
 
-public enum TrapStat
-{
-    Damage,
-    Speed,
-    Count
-}
-
-public enum StatModifierMode
-{
-    Flat,
-    Percent
-}
-
 [System.Serializable]
 public class UpgradeEffect
 {
     [SerializeField] private UpgradeEffectType type;
-    [SerializeField] private TrapStat stat;
-    [SerializeField] private StatModifierMode mode;
-    [SerializeField] private float value;
     [SerializeField] private TrapFeature feature;
+    [SerializeField] private TrapStat stat;
+    [SerializeField] private StatModifierMode mode = StatModifierMode.Percent;
+    [SerializeField] private float value;
 
     public UpgradeEffectType Type
     {
         get { return type; }
+    }
+
+    public TrapFeature Feature
+    {
+        get { return feature; }
     }
 
     public TrapStat Stat
@@ -48,14 +40,9 @@ public class UpgradeEffect
         get { return value; }
     }
 
-    public TrapFeature Feature
+    public void Accumulate(TrapFeature scope, TrapStat target, ref float flat, ref float percent)
     {
-        get { return feature; }
-    }
-
-    public void Accumulate(TrapStat target, ref float flat, ref float percent)
-    {
-        if (type != UpgradeEffectType.ModifyStat || stat != target)
+        if (type != UpgradeEffectType.ModifyStat || stat != target || feature != scope)
         {
             return;
         }
@@ -72,5 +59,18 @@ public class UpgradeEffect
     public bool Unlocks(TrapFeature target)
     {
         return type == UpgradeEffectType.UnlockFeature && feature != null && feature == target;
+    }
+
+    public bool IsCompatibleWith(TrapDefinition trap)
+    {
+        if (trap == null)
+        {
+            return false;
+        }
+        if (feature == null)
+        {
+            return type == UpgradeEffectType.ModifyStat;
+        }
+        return trap.SupportsFeature(feature);
     }
 }

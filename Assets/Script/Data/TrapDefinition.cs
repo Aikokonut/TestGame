@@ -32,6 +32,8 @@ public class TrapDefinition : ScriptableObject
     [SerializeField] private bool canFlip;
     [SerializeField] private TrapCategory category;
     [SerializeField] private string[] tags = new string[0];
+    [SerializeField] private TrapStatValue[] baseStats = new TrapStatValue[0];
+    [SerializeField] private TrapFeature[] features = new TrapFeature[0];
 
     public string Id
     {
@@ -86,5 +88,79 @@ public class TrapDefinition : ScriptableObject
     public string[] Tags
     {
         get { return tags; }
+    }
+
+    public int BaseStatCount
+    {
+        get { return baseStats != null ? baseStats.Length : 0; }
+    }
+
+    public TrapStatValue GetBaseStatAt(int index)
+    {
+        return baseStats[index];
+    }
+
+    public bool TryGetBaseStat(TrapStat stat, out float value)
+    {
+        int count = BaseStatCount;
+        for (int i = 0; i < count; i++)
+        {
+            if (baseStats[i].Stat == stat)
+            {
+                value = baseStats[i].Value;
+                return true;
+            }
+        }
+        value = 0f;
+        return false;
+    }
+
+    public bool HasStat(TrapStat stat)
+    {
+        float value;
+        return TryGetBaseStat(stat, out value);
+    }
+
+    public int FeatureCount
+    {
+        get { return features != null ? features.Length : 0; }
+    }
+
+    public TrapFeature GetFeature(int index)
+    {
+        return features[index];
+    }
+
+    public bool SupportsFeature(TrapFeature feature)
+    {
+        if (feature == null)
+        {
+            return false;
+        }
+        int count = FeatureCount;
+        for (int i = 0; i < count; i++)
+        {
+            if (features[i] == feature)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public bool HasTag(string tag)
+    {
+        if (string.IsNullOrEmpty(tag) || tags == null)
+        {
+            return false;
+        }
+        for (int i = 0; i < tags.Length; i++)
+        {
+            if (string.Equals(tags[i], tag, System.StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 }

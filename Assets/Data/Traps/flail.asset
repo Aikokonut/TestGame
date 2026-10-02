@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d258050e563e3f4194679d4b8e6c019, type: 3}
+  m_Name: flail
+  m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
+  id: flail
+  displayName: Flail
+  icon: {fileID: 21300000, guid: 5393b2ca2e811b7439fec560fe7dffdd, type: 3}
+  prefab: {fileID: 7300000000000000078, guid: e91e00670b4e4272b2cb26b732826482, type: 3}
+  baseCost: 35
+  footprint:
+    size: {x: 2, y: 2}
+    anchor: {x: 0, y: 0}
+    occupiedCells: []
+  placementRules:
+    requireSupport: 0
+  canRotate: 0
+  canFlip: 0
+  category: 0
+  tags:
+  - flail
+  baseStats:
+  - stat: 0
+    value: 12
+  - stat: 1
+    value: 150
+  - stat: 6
+    value: 1
+  - stat: 14
+    value: 1
+  features:
+  - {fileID: 11400000, guid: 1441b83e3ced4325b5edac5230fe4092, type: 2}
+  - {fileID: 11400000, guid: 7d5f36e738064e6aaa0c67a070f48e79, type: 2}

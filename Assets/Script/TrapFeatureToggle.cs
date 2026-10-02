@@ -1,15 +1,20 @@
 using UnityEngine;
 
-public class TrapFeatureToggle : MonoBehaviour, ITrapUpgradeReceiver
+public class TrapFeatureToggle : MonoBehaviour, ITrapModule
 {
     [SerializeField] private TrapFeature feature;
     [SerializeField] private GameObject target;
 
-    public void ApplyUpgrades(TrapUpgradeSystem upgrades, TrapDefinition definition)
+    public TrapFeature Feature
+    {
+        get { return feature; }
+    }
+
+    public void Refresh(TrapBaseEntity trap)
     {
         if (target != null)
         {
-            target.SetActive(upgrades.HasFeature(definition, feature));
+            target.SetActive(trap.HasFeature(feature));
         }
     }
 }

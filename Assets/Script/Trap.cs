@@ -1,22 +1,21 @@
 using UnityEngine;
 
-public class Trap : MonoBehaviour, ITrapUpgradeReceiver
+public class Trap : MonoBehaviour, ITrapModule
 {
     [SerializeField] private float damage = 5f;
 
-    private float upgradedDamage;
-    private bool isUpgraded;
-    private TrapSpecials specials;
+    private TrapBaseEntity owner;
+    private float currentDamage;
 
     private void Awake()
     {
-        specials = GetComponentInParent<TrapSpecials>();
+        currentDamage = damage;
     }
 
-    public void ApplyUpgrades(TrapUpgradeSystem upgrades, TrapDefinition definition)
+    public void Refresh(TrapBaseEntity trap)
     {
-        upgradedDamage = upgrades.GetStat(definition, TrapStat.Damage, damage);
-        isUpgraded = true;
+        owner = trap;
+        currentDamage = trap.GetStat(TrapStat.Damage, damage);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -24,10 +23,10 @@ public class Trap : MonoBehaviour, ITrapUpgradeReceiver
         Rigidbody2D otherBody = other.attachedRigidbody;
         if (otherBody != null && otherBody.TryGetComponent(out Bot bot))
         {
-            bot.TakeDamage(isUpgraded ? upgradedDamage : damage);
-            if (specials != null && !bot.IsDead)
+            bot.TakeDamage(currentDamage);
+            if (owner != null)
             {
-                specials.OnHit(bot);
+                owner.ReportHit(bot, otherBody.position);
             }
         }
     }

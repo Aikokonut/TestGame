@@ -1,19 +1,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class TrapArmSpawner : MonoBehaviour, ITrapUpgradeReceiver
+public class TrapArmSpawner : MonoBehaviour, ITrapModule
 {
     [SerializeField] private Transform template;
     [SerializeField] private int baseCount = 1;
     [SerializeField] private int maxCount = 8;
 
     private readonly List<Transform> arms = new List<Transform>(8);
-    private readonly List<ITrapUpgradeReceiver> armReceivers = new List<ITrapUpgradeReceiver>(8);
-    private readonly List<ITrapUpgradeReceiver> receiverBuffer = new List<ITrapUpgradeReceiver>(4);
+    private readonly List<ITrapModule> armModules = new List<ITrapModule>(8);
+    private readonly List<ITrapModule> moduleBuffer = new List<ITrapModule>(4);
     private Vector3 templatePosition;
     private Quaternion templateRotation;
 
-    public void ApplyUpgrades(TrapUpgradeSystem upgrades, TrapDefinition definition)
+    public void Refresh(TrapBaseEntity trap)
     {
         if (template == null)
         {
@@ -26,16 +26,16 @@ public class TrapArmSpawner : MonoBehaviour, ITrapUpgradeReceiver
             templateRotation = template.localRotation;
         }
 
-        int count = Mathf.Clamp(Mathf.RoundToInt(upgrades.GetStat(definition, TrapStat.Count, baseCount)), 1, Mathf.Max(1, maxCount));
+        int count = trap.GetCount(TrapStat.SpikeCount, baseCount, 1, maxCount);
         Transform parent = template.parent;
         while (arms.Count < count)
         {
             Transform arm = Instantiate(template, parent);
             arms.Add(arm);
-            arm.GetComponentsInChildren(true, receiverBuffer);
-            for (int i = 0; i < receiverBuffer.Count; i++)
+            arm.GetComponentsInChildren(true, moduleBuffer);
+            for (int i = 0; i < moduleBuffer.Count; i++)
             {
-                armReceivers.Add(receiverBuffer[i]);
+                armModules.Add(moduleBuffer[i]);
             }
         }
 
@@ -52,9 +52,9 @@ public class TrapArmSpawner : MonoBehaviour, ITrapUpgradeReceiver
             }
         }
 
-        for (int i = 0; i < armReceivers.Count; i++)
+        for (int i = 0; i < armModules.Count; i++)
         {
-            armReceivers[i].ApplyUpgrades(upgrades, definition);
+            armModules[i].Refresh(trap);
         }
     }
 }

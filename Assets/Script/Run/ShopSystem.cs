@@ -77,13 +77,13 @@ public class ShopSystem : MonoBehaviour
 
     private bool IsLevelUpgrade(UpgradeData upgrade)
     {
-        if (upgrade == null || upgrade.TargetTrap == null || string.IsNullOrEmpty(upgrade.Id))
+        if (upgrade == null || string.IsNullOrEmpty(upgrade.Id))
         {
             return false;
         }
         for (int i = 0; i < offers.Length; i++)
         {
-            if (offers[i] != null && offers[i].Trap == upgrade.TargetTrap)
+            if (offers[i] != null && upgrade.AppliesTo(offers[i].Trap))
             {
                 return true;
             }
@@ -127,7 +127,7 @@ public class ShopSystem : MonoBehaviour
     {
         if (offer.Type == ShopItemType.Upgrade)
         {
-            return offer.Upgrade != null && !upgrades.Has(offer.Upgrade);
+            return upgrades.CanPurchase(offer.Upgrade);
         }
         return offer.Trap != null;
     }

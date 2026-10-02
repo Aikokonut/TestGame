@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d258050e563e3f4194679d4b8e6c019, type: 3}
+  m_Name: brick
+  m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
+  id: brick
+  displayName: Brick
+  icon: {fileID: 21300000, guid: fa8b247811a26ce468e6805cd34b71fe, type: 3}
+  prefab: {fileID: 7300000000000000017, guid: ec340911d9114ca789e8503cc8093848, type: 3}
+  baseCost: 15
+  footprint:
+    size: {x: 2, y: 2}
+    anchor: {x: 0, y: 0}
+    occupiedCells: []
+  placementRules:
+    requireSupport: 0
+  canRotate: 0
+  canFlip: 0
+  category: 0
+  tags:
+  - block
+  baseStats:
+  - stat: 0
+    value: 0
+  features:
+  - {fileID: 11400000, guid: dcb683b149044f0eab32275e09c4b983, type: 2}
+  - {fileID: 11400000, guid: ad7c9d324b3f4d3898566646d349fa8a, type: 2}

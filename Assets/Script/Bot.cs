@@ -69,6 +69,13 @@ public class Bot : MonoBehaviour
     private float pendingJumpTime = -1f;
     private float brakeUntil = -1f;
     private float lastJumpTime;
+    private float burnDamage;
+    private float burnInterval;
+    private float burnUntil;
+    private float nextBurnTime;
+    private float slowAmount;
+    private float slowUntil;
+    private float pushUntil;
     private bool wallHit;
     private bool groundAhead = true;
 
@@ -125,6 +132,44 @@ public class Bot : MonoBehaviour
         }
     }
 
+    public void ApplyBurn(float tickDamage, float tickInterval, float duration, float time)
+    {
+        if (health <= 0f || tickDamage <= 0f || duration <= 0f)
+        {
+            return;
+        }
+        bool wasBurning = time < burnUntil;
+        burnDamage = wasBurning ? Mathf.Max(burnDamage, tickDamage) : tickDamage;
+        burnInterval = Mathf.Max(0.05f, tickInterval);
+        burnUntil = Mathf.Max(burnUntil, time + duration);
+        if (!wasBurning)
+        {
+            nextBurnTime = time + burnInterval;
+        }
+    }
+
+    public void ApplySlow(float amount, float duration, float time)
+    {
+        if (health <= 0f || amount <= 0f || duration <= 0f)
+        {
+            return;
+        }
+        amount = Mathf.Clamp01(amount);
+        slowAmount = time < slowUntil ? Mathf.Max(slowAmount, amount) : amount;
+        slowUntil = Mathf.Max(slowUntil, time + duration);
+    }
+
+    public void ApplyPush(Vector2 velocity, float duration, float time)
+    {
+        if (health <= 0f)
+        {
+            return;
+        }
+        body.linearVelocity = velocity;
+        pushUntil = Mathf.Max(pushUntil, time + Mathf.Max(0f, duration));
+        pendingJumpTime = -1f;
+    }
+
     public void Launch(float velocityY)
     {
         if (health <= 0f)
@@ -153,6 +198,10 @@ public class Bot : MonoBehaviour
         lastJumpTime = time - jumpCooldown;
         wallHit = false;
         groundAhead = true;
+        burnUntil = 0f;
+        slowUntil = 0f;
+        slowAmount = 0f;
+        pushUntil = 0f;
         health = maxHealth;
 
         cachedGameObject.SetActive(true);
@@ -180,17 +229,26 @@ public class Bot : MonoBehaviour
 
     public void Step(float time)
     {
+        if (burnUntil > 0f && TickBurn(time))
+        {
+            return;
+        }
+        if (time < pushUntil)
+        {
+            return;
+        }
+        float speedScale = time < slowUntil ? 1f - slowAmount : 1f;
         Vector2 velocity = body.linearVelocity;
-        velocity.x = time < brakeUntil ? 0f : airSpeed;
+        velocity.x = (time < brakeUntil ? 0f : airSpeed) * speedScale;
 
-        if (pendingJumpTime >= 0f && time >= pendingJumpTime)
+        if (pendingJumpTime >= 0f && time >= pendingJumpTime && speedScale > 0f)
         {
             pendingJumpTime = -1f;
             if (IsGrounded(time))
             {
                 velocity.y = Mathf.Clamp(jump * (1f + Random.Range(-jumpJitter, jumpJitter)), minJump, maxJump);
                 airSpeed = speed * (1f + Random.Range(-jumpDistanceVariation, jumpDistanceVariation));
-                velocity.x = airSpeed;
+                velocity.x = airSpeed * speedScale;
                 lastJumpTime = time;
             }
         }
@@ -202,6 +260,24 @@ public class Bot : MonoBehaviour
             nextSenseTime = time + sensorInterval;
             Sense(time);
         }
+    }
+
+    private bool TickBurn(float time)
+    {
+        while (time >= nextBurnTime && nextBurnTime <= burnUntil)
+        {
+            nextBurnTime += burnInterval;
+            TakeDamage(burnDamage);
+            if (health <= 0f)
+            {
+                return true;
+            }
+        }
+        if (time >= burnUntil)
+        {
+            burnUntil = 0f;
+        }
+        return false;
     }
 
     private void Sense(float time)

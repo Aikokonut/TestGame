@@ -13,10 +13,13 @@ MonoBehaviour:
   m_Name: TrapDatabase
   m_EditorClassIdentifier: Assembly-CSharp::TrapDatabase
   traps:
-  - {fileID: 11400000, guid: 5ec6dae7020a6e04194d95fefcf41ad3, type: 2}
-  - {fileID: 11400000, guid: 6778d91239e9a184099af8ffec5ad3a8, type: 2}
-  - {fileID: 11400000, guid: 0b8164106968dca45b1658c8df5d72fa, type: 2}
-  - {fileID: 11400000, guid: 9028c23607a03644391772cfac3e9648, type: 2}
-  - {fileID: 11400000, guid: 375795be70f061e4da629b8f56732df2, type: 2}
-  - {fileID: 11400000, guid: 70133fa7bf8517c4a9995ab01d8568f5, type: 2}
-  - {fileID: 11400000, guid: 9e99ad0d97a19c1438939db911680fc9, type: 2}
+  - {fileID: 11400000, guid: 8928961b51444a239a31821765453350, type: 2}
+  - {fileID: 11400000, guid: 7cef3bd3aa204e00a3eb867121aecd61, type: 2}
+  - {fileID: 11400000, guid: eecb7d1a3ce94c628a70a69ca893ac35, type: 2}
+  - {fileID: 11400000, guid: cbd1356689c34edc87e620f0ad42e09e, type: 2}
+  - {fileID: 11400000, guid: ddc69ce683a042c399eb3e5143e9b306, type: 2}
+  - {fileID: 11400000, guid: a91da3f9cc204d71a74bc2da94dc0a3d, type: 2}
+  - {fileID: 11400000, guid: 18ed1c578f594b598ea87ad94873ed00, type: 2}
+  - {fileID: 11400000, guid: 1750c19899104ee68ac8c0539483c6b8, type: 2}
+  - {fileID: 11400000, guid: c0644f0a4bed40efb122e1051a2d8447, type: 2}
+  - {fileID: 11400000, guid: 8f85aa71bdde4832a76e9b63ac5a650e, type: 2}

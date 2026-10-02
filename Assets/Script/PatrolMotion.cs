@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class PatrolMotion : MonoBehaviour, ITrapUpgradeReceiver
+public class PatrolMotion : MonoBehaviour, ITrapModule
 {
     [SerializeField] private Rigidbody2D mover;
     [SerializeField] private LineRenderer track;
@@ -23,10 +23,10 @@ public class PatrolMotion : MonoBehaviour, ITrapUpgradeReceiver
         get { return isUpgraded ? upgradedSpeed : speed; }
     }
 
-    public void ApplyUpgrades(TrapUpgradeSystem upgrades, TrapDefinition definition)
+    public void Refresh(TrapBaseEntity trap)
     {
         float previousSpeed = CurrentSpeed;
-        upgradedSpeed = upgrades.GetStat(definition, TrapStat.Speed, speed);
+        upgradedSpeed = trap.GetStat(TrapStat.Speed, speed);
         isUpgraded = true;
         if (upgradedSpeed != 0f)
         {

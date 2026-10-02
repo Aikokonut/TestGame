@@ -7,11 +7,16 @@ public class GridPlaceable : MonoBehaviour
     private Vector2Int originCell;
     private int rotation;
     private bool flip;
-    private ITrapUpgradeReceiver[] upgradeReceivers;
+    private TrapBaseEntity entity;
 
     public TrapDefinition Definition
     {
         get { return definition; }
+    }
+
+    public TrapBaseEntity Entity
+    {
+        get { return entity; }
     }
 
     public Vector2Int OriginCell
@@ -37,14 +42,11 @@ public class GridPlaceable : MonoBehaviour
 
     public void ApplyUpgrades(TrapUpgradeSystem upgrades)
     {
-        if (upgradeReceivers == null)
+        if (entity == null && !TryGetComponent(out entity))
         {
-            upgradeReceivers = GetComponentsInChildren<ITrapUpgradeReceiver>(true);
+            entity = gameObject.AddComponent<HazardTrap>();
         }
-        for (int i = 0; i < upgradeReceivers.Length; i++)
-        {
-            upgradeReceivers[i].ApplyUpgrades(upgrades, definition);
-        }
+        entity.Refresh(definition, upgrades);
     }
 
     public PlacedTrapData ToData()
