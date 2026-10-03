@@ -55,6 +55,7 @@ public class Bot : MonoBehaviour
     private GameObject cachedGameObject;
     private ContactFilter2D groundFilter;
     private ContactFilter2D sensorFilter;
+    private ContactFilter2D wallFilter;
     private float health;
     private float speed;
     private float airSpeed;
@@ -110,6 +111,9 @@ public class Bot : MonoBehaviour
         sensorFilter = new ContactFilter2D();
         sensorFilter.SetLayerMask(groundMask);
         sensorFilter.useTriggers = false;
+        wallFilter = new ContactFilter2D();
+        wallFilter.SetLayerMask(groundMask);
+        wallFilter.SetNormalAngle(90f + maxGroundAngle, 270f - maxGroundAngle);
         minJump = jumpVelocity * (1f - jumpVariation);
         maxJump = jumpVelocity * (1f + jumpVariation);
     }
@@ -293,7 +297,7 @@ public class Bot : MonoBehaviour
         float feet = bounds.min.y;
 
         Vector2 wallOrigin = new Vector2(front + wallRayStartX, feet + wallRayHeight);
-        wallHit = Physics2D.Raycast(wallOrigin, Vector2.right, sensorFilter, sensorHits, wallDistance) > 0;
+        wallHit = Physics2D.Raycast(wallOrigin, Vector2.right, sensorFilter, sensorHits, wallDistance) > 0 || body.IsTouching(wallFilter);
 
         Vector2 gapOrigin = new Vector2(front + gapAhead, feet + gapRayHeight);
         groundAhead = Physics2D.Raycast(gapOrigin, Vector2.down, sensorFilter, sensorHits, gapRayHeight + gapRayDistance) > 0;

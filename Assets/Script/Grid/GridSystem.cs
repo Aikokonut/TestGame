@@ -1,7 +1,9 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-100)]
 public class GridSystem : MonoBehaviour
 {
+    [SerializeField] private Grid tileGrid;
     [SerializeField] private float cellSize = 0.5f;
     [SerializeField] private int width = 40;
     [SerializeField] private int height = 20;
@@ -35,6 +37,11 @@ public class GridSystem : MonoBehaviour
     private void Awake()
     {
         cachedTransform = transform;
+        if (tileGrid != null)
+        {
+            cellSize = tileGrid.cellSize.x;
+            cachedTransform.position = tileGrid.CellToWorld(tileGrid.WorldToCell(cachedTransform.position));
+        }
         occupants = new Object[width * height];
     }
 

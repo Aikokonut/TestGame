@@ -30,9 +30,9 @@ public class Projectile : MonoBehaviour
         {
             body = GetComponent<Rigidbody2D>();
         }
-        body.bodyType = RigidbodyType2D.Kinematic;
-        body.useFullKinematicContacts = true;
-        body.gravityScale = 0f;
+        // body.bodyType = RigidbodyType2D.Kinematic;
+        // body.useFullKinematicContacts = true;
+        // body.gravityScale = 0f;
     }
 
     public void Launch(TrapBaseEntity source, Vector2 position, Vector2 direction, float speed, float hitDamage, float lifetime, float scale)

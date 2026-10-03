@@ -13,12 +13,7 @@ public class GridPlacementController : MonoBehaviour
     [SerializeField] private Color ghostValidColor = new Color(1f, 1f, 1f, 0.6f);
     [SerializeField] private Color ghostInvalidColor = new Color(1f, 0.4f, 0.4f, 0.6f);
     [SerializeField] private Transform placedRoot;
-
-    [Header("Input")]
-    [SerializeField] private InputActionReference pointAction;
-    [SerializeField] private InputActionReference releaseAction;
-    [SerializeField] private InputActionReference cancelAction;
-    [SerializeField] private InputActionReference alternateCancelAction;
+    [SerializeField] private CameraDrag cameraDrag;
 
     public event Action<GridPlaceable> Placed;
     public event Action<GridPlaceable> Moved;
@@ -26,6 +21,9 @@ public class GridPlacementController : MonoBehaviour
 
     private Transform cameraTransform;
     private Transform ghostTransform;
+    private InputAction pointAction;
+    private InputAction releaseAction;
+    private InputAction cancelAction;
     private Action<InputAction.CallbackContext> onPoint;
     private Action<InputAction.CallbackContext> onClick;
     private Action<InputAction.CallbackContext> onCancel;
@@ -48,9 +46,17 @@ public class GridPlacementController : MonoBehaviour
     private void Awake()
     {
         cameraTransform = worldCamera.transform;
+        if (cameraDrag == null)
+        {
+            worldCamera.TryGetComponent(out cameraDrag);
+        }
         ghostTransform = ghostRenderer.transform;
         ghostRenderer.enabled = false;
         raycastResults = new List<RaycastResult>(8);
+        pointAction = new InputAction("Point", InputActionType.PassThrough, "<Pointer>/position");
+        releaseAction = new InputAction("Press", InputActionType.Button, "<Pointer>/press");
+        cancelAction = new InputAction("Cancel", InputActionType.Button, "<Keyboard>/escape");
+        cancelAction.AddBinding("<Mouse>/rightButton");
         onPoint = OnPoint;
         onClick = OnClick;
         onCancel = OnCancel;
@@ -58,33 +64,30 @@ public class GridPlacementController : MonoBehaviour
 
     private void OnEnable()
     {
-        InputAction point = pointAction.action;
-        InputAction click = releaseAction.action;
-        InputAction cancel = cancelAction.action;
-        click.performed += onClick;
-        click.canceled += onClick;
-        cancel.performed += onCancel;
-        point.Enable();
-        click.Enable();
-        cancel.Enable();
-        if (alternateCancelAction != null)
-        {
-            InputAction alternate = alternateCancelAction.action;
-            alternate.performed += onCancel;
-            alternate.Enable();
-        }
+        releaseAction.performed += onClick;
+        releaseAction.canceled += onClick;
+        cancelAction.performed += onCancel;
+        pointAction.Enable();
+        releaseAction.Enable();
+        cancelAction.Enable();
     }
 
     private void OnDisable()
     {
         CancelPlacement();
-        releaseAction.action.performed -= onClick;
-        releaseAction.action.canceled -= onClick;
-        cancelAction.action.performed -= onCancel;
-        if (alternateCancelAction != null)
-        {
-            alternateCancelAction.action.performed -= onCancel;
-        }
+        releaseAction.performed -= onClick;
+        releaseAction.canceled -= onClick;
+        cancelAction.performed -= onCancel;
+        pointAction.Disable();
+        releaseAction.Disable();
+        cancelAction.Disable();
+    }
+
+    private void OnDestroy()
+    {
+        pointAction.Dispose();
+        releaseAction.Dispose();
+        cancelAction.Dispose();
     }
 
     public void SetInteractable(bool value)
@@ -180,17 +183,25 @@ public class GridPlacementController : MonoBehaviour
         ghostRenderer.enabled = true;
 
         visual.Show();
-        pointAction.action.performed += onPoint;
-        UpdatePointer(pointAction.action.ReadValue<Vector2>());
+        if (cameraDrag != null)
+        {
+            cameraDrag.enabled = false;
+        }
+        pointAction.performed += onPoint;
+        UpdatePointer(pointAction.ReadValue<Vector2>());
     }
 
     private void EndDrag()
     {
         isPlacing = false;
         currentDefinition = null;
-        pointAction.action.performed -= onPoint;
+        pointAction.performed -= onPoint;
         ghostRenderer.enabled = false;
         visual.Hide();
+        if (cameraDrag != null)
+        {
+            cameraDrag.enabled = true;
+        }
     }
 
     private void OnPoint(InputAction.CallbackContext context)
@@ -233,7 +244,7 @@ public class GridPlacementController : MonoBehaviour
             return;
         }
 
-        Vector2 screen = pointAction.action.ReadValue<Vector2>();
+        Vector2 screen = pointAction.ReadValue<Vector2>();
         if (IsPointerOverUI(screen))
         {
             return;
@@ -254,7 +265,7 @@ public class GridPlacementController : MonoBehaviour
 
     private void Drop()
     {
-        bool valid = hasOrigin && !IsPointerOverUI(pointAction.action.ReadValue<Vector2>()) && IsValid(currentDefinition, currentOrigin);
+        bool valid = hasOrigin && !IsPointerOverUI(pointAction.ReadValue<Vector2>()) && IsValid(currentDefinition, currentOrigin);
         if (!valid)
         {
             CancelPlacement();
