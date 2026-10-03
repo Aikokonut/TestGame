@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class StampMotion : MonoBehaviour, ITrapModule
+public class StampTrap : TrapBaseEntity
 {
     private static readonly RaycastHit2D[] GroundHits = new RaycastHit2D[1];
 
@@ -14,7 +14,6 @@ public class StampMotion : MonoBehaviour, ITrapModule
     [SerializeField] private float cooldown = 1.5f;
     [SerializeField] private float groundWait = 0.4f;
 
-    private TrapBaseEntity owner;
     private Transform root;
     private Transform headTransform;
     private WaitForFixedUpdate waitForFixedUpdate;
@@ -43,11 +42,10 @@ public class StampMotion : MonoBehaviour, ITrapModule
         StartCoroutine(Run());
     }
 
-    public void Refresh(TrapBaseEntity trap)
+    protected override void OnRefresh()
     {
-        owner = trap;
-        currentSpeed = Mathf.Max(0.1f, trap.GetStat(TrapStat.Speed, speed));
-        currentCooldown = Mathf.Max(0.05f, trap.GetStat(TrapStat.Cooldown, cooldown));
+        currentSpeed = Mathf.Max(0.1f, GetStat(TrapStat.Speed, speed));
+        currentCooldown = Mathf.Max(0.05f, GetStat(TrapStat.Cooldown, cooldown));
     }
 
     private IEnumerator Run()
@@ -76,9 +74,9 @@ public class StampMotion : MonoBehaviour, ITrapModule
                 position.y = Mathf.Max(targetY, position.y - currentSpeed * Time.fixedDeltaTime);
                 head.MovePosition(position);
             }
-            if (owner != null && drop > 0.01f)
+            if (drop > 0.01f)
             {
-                owner.ReportImpact(new Vector2(position.x, targetY - footOffset));
+                ReportImpact(new Vector2(position.x, targetY - footOffset));
             }
 
             resumeTime = Time.fixedTime + groundWait;

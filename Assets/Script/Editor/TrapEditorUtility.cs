@@ -180,15 +180,16 @@ public static class TrapEditorUtility
                 continue;
             }
             SerializedObject data = new SerializedObject(behaviour);
-            if (behaviour is Trap)
+            if (behaviour is SpinTrap)
             {
-                AddPrefabStat(results, data, "damage", TrapStat.Damage);
+                AddPrefabStat(results, data, "speed", TrapStat.Speed);
+                AddPrefabStat(results, data, "baseCount", TrapStat.SpikeCount);
             }
-            else if (behaviour is SwingMotion || behaviour is PatrolMotion || behaviour is PathMotion)
+            else if (behaviour is PathTrap)
             {
                 AddPrefabStat(results, data, "speed", TrapStat.Speed);
             }
-            else if (behaviour is StampMotion)
+            else if (behaviour is StampTrap)
             {
                 AddPrefabStat(results, data, "speed", TrapStat.Speed);
                 AddPrefabStat(results, data, "cooldown", TrapStat.Cooldown);
@@ -196,10 +197,6 @@ public static class TrapEditorUtility
             else if (behaviour is ScaleModule)
             {
                 AddPrefabStat(results, data, "size", TrapStat.Scale);
-            }
-            else if (behaviour is TrapArmSpawner)
-            {
-                AddPrefabStat(results, data, "baseCount", TrapStat.SpikeCount);
             }
             else if (behaviour is ShooterTrap)
             {

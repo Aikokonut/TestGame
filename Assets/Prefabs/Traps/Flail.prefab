@@ -10,6 +10,8 @@ GameObject:
   m_Component:
   - component: {fileID: 7300000000000000079}
   - component: {fileID: 7300000000000000080}
+  - component: {fileID: 7300000000000000100}
+  - component: {fileID: 3819145204650973776}
   m_Layer: 0
   m_Name: Flail
   m_TagString: Untagged
@@ -92,6 +94,42 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!114 &7300000000000000100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d9f4b6c8e1a4d3f9b5c7e0a2d4f6b85, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpinTrap
+  definition: {fileID: 11400000, guid: c0644f0a4bed40efb122e1051a2d8447, type: 2}
+  spinner: {fileID: 7300000000000000082}
+  body: {fileID: 7300000000000000083}
+  speed: 150
+  swingAngle: 0
+  startAngle: 0
+  armTemplate: {fileID: 7300000000000000087}
+  baseCount: 1
+  maxCount: 4
+--- !u!114 &3819145204650973776
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3e7d15c2a84f06b1e4a7c93d5f8e20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GridPlaceable
+  definition: {fileID: 11400000, guid: c0644f0a4bed40efb122e1051a2d8447, type: 2}
+  useGroundPoint: 0
+  groundPoint: {x: 0, y: 0}
 --- !u!1 &7300000000000000081
 GameObject:
   m_ObjectHideFlags: 0
@@ -102,8 +140,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7300000000000000082}
   - component: {fileID: 7300000000000000083}
-  - component: {fileID: 7300000000000000084}
-  - component: {fileID: 7300000000000000085}
   m_Layer: 0
   m_Name: Spinner
   m_TagString: Untagged
@@ -154,37 +190,6 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 0
---- !u!114 &7300000000000000084
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7300000000000000081}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d19000d0da9931e4294b465bad0154c7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SwingMotion
-  body: {fileID: 7300000000000000083}
-  speed: 150
-  swingAngle: 0
-  startAngle: 0
---- !u!114 &7300000000000000085
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7300000000000000081}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa9f1242f6da407bac04f20e40ba88e3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrapArmSpawner
-  template: {fileID: 7300000000000000087}
-  baseCount: 1
-  maxCount: 4
 --- !u!1 &7300000000000000086
 GameObject:
   m_ObjectHideFlags: 0
@@ -543,7 +548,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f6c2a9e1b7d4c3e8a5f0d2b6e9c1a74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trap
-  damage: 12
 --- !u!114 &7300000000000000099
 MonoBehaviour:
   m_ObjectHideFlags: 0

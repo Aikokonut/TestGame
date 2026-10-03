@@ -18,7 +18,7 @@ MonoBehaviour:
   heroKillReward: 2
   survivalReward: 25
   bonusReward: 30
-  sellRefundPercent: 50
+  sellRefundPercent: 80
   globalRewardMultiplier: 1
   heroKillMultiplier: 1
   waveClearMultiplier: 1

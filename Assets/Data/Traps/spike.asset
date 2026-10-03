@@ -18,7 +18,7 @@ MonoBehaviour:
   prefab: {fileID: 7300000000000000034, guid: 664561355c524d32b0d35aeb6c1fc838, type: 3}
   baseCost: 10
   footprint:
-    size: {x: 2, y: 2}
+    size: {x: 1, y: 1}
     anchor: {x: 0, y: 0}
     occupiedCells: []
   placementRules:

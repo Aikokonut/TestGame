@@ -1,8 +1,9 @@
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class ShopOfferView : MonoBehaviour
+public class ShopOfferView : MonoBehaviour, IPointerDownHandler
 {
     [SerializeField] private Button button;
     [SerializeField] private Text label;
@@ -37,5 +38,13 @@ public class ShopOfferView : MonoBehaviour
     private void OnClicked()
     {
         owner.BuyOffer(index);
+    }
+
+    public void OnPointerDown(PointerEventData eventData)
+    {
+        if (owner != null && eventData.button == PointerEventData.InputButton.Left)
+        {
+            owner.BeginOfferPlacement(index);
+        }
     }
 }

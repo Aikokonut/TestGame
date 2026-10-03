@@ -11,6 +11,8 @@ GameObject:
   - component: {fileID: 7300000000000000018}
   - component: {fileID: 7300000000000000019}
   - component: {fileID: 7300000000000000020}
+  - component: {fileID: 8446985867516138622}
+  - component: {fileID: 8446985867516138623}
   m_Layer: 6
   m_Name: Brick
   m_TagString: Untagged
@@ -139,6 +141,21 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
+--- !u!114 &8446985867516138622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000017}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3e7d15c2a84f06b1e4a7c93d5f8e20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GridPlaceable
+  definition: {fileID: 11400000, guid: 8928961b51444a239a31821765453350, type: 2}
+  useGroundPoint: 0
+  groundPoint: {x: 0, y: 0}
 --- !u!1 &7300000000000000021
 GameObject:
   m_ObjectHideFlags: 0
@@ -230,4 +247,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f6c2a9e1b7d4c3e8a5f0d2b6e9c1a74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trap
-  damage: 0
+--- !u!114 &8446985867516138623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000017}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e7a1c5d9b2f4a8e6c0d4b7f1a3e5c92, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StaticTrap
+  definition: {fileID: 11400000, guid: 8928961b51444a239a31821765453350, type: 2}

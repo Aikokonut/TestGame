@@ -14,10 +14,13 @@ public class GridPlacementController : MonoBehaviour
     [SerializeField] private Color ghostInvalidColor = new Color(1f, 0.4f, 0.4f, 0.6f);
     [SerializeField] private Transform placedRoot;
     [SerializeField] private CameraDrag cameraDrag;
+    [SerializeField] private RectTransform[] sellZones = new RectTransform[0];
 
     public event Action<GridPlaceable> Placed;
     public event Action<GridPlaceable> Moved;
+    public event Action<GridPlaceable> Sold;
     public event Action Cancelled;
+    public event Action StateChanged;
 
     private Transform cameraTransform;
     private Transform ghostTransform;
@@ -29,18 +32,43 @@ public class GridPlacementController : MonoBehaviour
     private Action<InputAction.CallbackContext> onCancel;
     private PointerEventData pointerData;
     private List<RaycastResult> raycastResults;
+    private List<SpriteRenderer> sourceRenderers;
+    private List<SpriteRenderer> ghostParts;
+    private int ghostPartCount;
+    private GridPlaceable ghostSource;
+    private Vector2 ghostScale;
     private TrapDefinition currentDefinition;
     private GridPlaceable movingPlaceable;
     private Vector2Int currentSize;
     private Vector2Int currentAnchor;
     private Vector2Int currentOrigin;
+    private Vector2Int pendingOrigin;
+    private int currentRotation;
     private bool hasOrigin;
     private bool isPlacing;
+    private bool dragging;
+    private bool pending;
+    private bool gridShown;
     private bool interactable = true;
 
     public bool IsPlacing
     {
         get { return isPlacing; }
+    }
+
+    public bool IsPending
+    {
+        get { return pending; }
+    }
+
+    public bool IsMoving
+    {
+        get { return movingPlaceable != null; }
+    }
+
+    public bool CanConfirm
+    {
+        get { return pending && !dragging && movingPlaceable == null && IsValid(currentDefinition, currentOrigin, currentSize); }
     }
 
     private void Awake()
@@ -53,6 +81,8 @@ public class GridPlacementController : MonoBehaviour
         ghostTransform = ghostRenderer.transform;
         ghostRenderer.enabled = false;
         raycastResults = new List<RaycastResult>(8);
+        sourceRenderers = new List<SpriteRenderer>(8);
+        ghostParts = new List<SpriteRenderer>(8);
         pointAction = new InputAction("Point", InputActionType.PassThrough, "<Pointer>/position");
         releaseAction = new InputAction("Press", InputActionType.Button, "<Pointer>/press");
         cancelAction = new InputAction("Cancel", InputActionType.Button, "<Keyboard>/escape");
@@ -108,8 +138,41 @@ public class GridPlacementController : MonoBehaviour
 
         CancelPlacement();
         currentDefinition = definition;
+        currentRotation = 0;
         StartDrag(definition.Prefab);
         return true;
+    }
+
+    public GridPlaceable ConfirmPlacement()
+    {
+        if (!CanConfirm)
+        {
+            return null;
+        }
+
+        GridPlaceable placed = Spawn(currentDefinition, currentOrigin, currentRotation);
+        EndDrag();
+        if (Placed != null)
+        {
+            Placed(placed);
+        }
+        return placed;
+    }
+
+    public void RotatePlacement()
+    {
+        if (!isPlacing || movingPlaceable != null)
+        {
+            return;
+        }
+
+        currentRotation = (currentRotation + 1) & 3;
+        ApplyRotation();
+        if (hasOrigin)
+        {
+            RefreshGhost(currentOrigin);
+        }
+        NotifyStateChanged();
     }
 
     public GridPlaceable PlaceImmediate(TrapDefinition definition, Vector2Int origin)
@@ -118,12 +181,16 @@ public class GridPlacementController : MonoBehaviour
         {
             return null;
         }
-        return Spawn(definition, origin);
+        return Spawn(definition, origin, 0);
     }
 
     public bool IsValid(TrapDefinition definition, Vector2Int origin)
     {
-        Vector2Int size = definition.Footprint.Size;
+        return IsValid(definition, origin, definition.Footprint.Size);
+    }
+
+    private bool IsValid(TrapDefinition definition, Vector2Int origin, Vector2Int size)
+    {
         if (!grid.CanPlace(origin, size))
         {
             return false;
@@ -155,58 +222,120 @@ public class GridPlacementController : MonoBehaviour
         }
     }
 
-    private GridPlaceable Spawn(TrapDefinition definition, Vector2Int origin)
+    private GridPlaceable Spawn(TrapDefinition definition, Vector2Int origin, int rotation)
     {
-        Vector2Int size = definition.Footprint.Size;
-        GameObject instance = Instantiate(definition.Prefab, grid.FootprintCenter(origin, size), Quaternion.identity, placedRoot);
+        Vector2Int size = RotateSize(definition.Footprint.Size, rotation);
+        GridPlaceable source;
+        definition.Prefab.TryGetComponent(out source);
+        Vector2 position = GetPlacementPosition(source, definition.Footprint.Size, origin, size, rotation, definition.Prefab.transform.localScale);
+        GameObject instance = Instantiate(definition.Prefab, position, Quaternion.Euler(0f, 0f, rotation * 90f), placedRoot);
         GridPlaceable placeable;
         if (!instance.TryGetComponent(out placeable))
         {
             placeable = instance.AddComponent<GridPlaceable>();
         }
         placeable.Initialize(definition, origin);
+        placeable.SetRotation(rotation);
         grid.TryOccupy(origin, size, placeable);
         return placeable;
     }
 
     private void StartDrag(GameObject visualSource)
     {
-        TrapFootprint footprint = currentDefinition.Footprint;
-        currentSize = footprint.Size;
-        currentAnchor = footprint.Anchor;
+        ApplyRotation();
         hasOrigin = false;
         isPlacing = true;
+        pending = false;
 
-        SpriteRenderer sourceRenderer = visualSource.GetComponentInChildren<SpriteRenderer>();
-        ghostRenderer.sprite = sourceRenderer != null ? sourceRenderer.sprite : null;
-        ghostTransform.localScale = sourceRenderer != null ? sourceRenderer.transform.lossyScale : Vector3.one;
-        ghostRenderer.enabled = true;
+        visualSource.TryGetComponent(out ghostSource);
+        BuildGhost(visualSource.transform);
 
-        visual.Show();
+        ShowGrid();
         if (cameraDrag != null)
         {
             cameraDrag.enabled = false;
         }
+        StartDragging(pointAction.ReadValue<Vector2>());
+        NotifyStateChanged();
+    }
+
+    private void StartDragging(Vector2 screen)
+    {
+        dragging = true;
         pointAction.performed += onPoint;
-        UpdatePointer(pointAction.ReadValue<Vector2>());
+        UpdatePointer(screen);
+    }
+
+    private void StopDragging()
+    {
+        if (!dragging)
+        {
+            return;
+        }
+        dragging = false;
+        pointAction.performed -= onPoint;
     }
 
     private void EndDrag()
     {
         isPlacing = false;
+        pending = false;
+        StopDragging();
         currentDefinition = null;
-        pointAction.performed -= onPoint;
-        ghostRenderer.enabled = false;
-        visual.Hide();
+        ghostSource = null;
+        HideGhost();
+        HideGrid();
         if (cameraDrag != null)
         {
             cameraDrag.enabled = true;
         }
+        NotifyStateChanged();
+    }
+
+    private void ShowGrid()
+    {
+        if (!gridShown)
+        {
+            gridShown = true;
+            visual.Show();
+        }
+    }
+
+    private void HideGrid()
+    {
+        if (gridShown)
+        {
+            gridShown = false;
+            visual.Hide();
+        }
+    }
+
+    private void ApplyRotation()
+    {
+        TrapFootprint footprint = currentDefinition.Footprint;
+        currentSize = RotateSize(footprint.Size, currentRotation);
+        currentAnchor = RotateCell(footprint.Anchor, footprint.Size, currentRotation);
+        ghostTransform.rotation = Quaternion.Euler(0f, 0f, currentRotation * 90f);
+    }
+
+    private static Vector2Int RotateSize(Vector2Int size, int rotation)
+    {
+        return (rotation & 1) == 1 ? new Vector2Int(size.y, size.x) : size;
+    }
+
+    private static Vector2Int RotateCell(Vector2Int cell, Vector2Int size, int rotation)
+    {
+        for (int i = 0; i < rotation; i++)
+        {
+            cell = new Vector2Int(size.y - 1 - cell.y, cell.x);
+            size = new Vector2Int(size.y, size.x);
+        }
+        return cell;
     }
 
     private void OnPoint(InputAction.CallbackContext context)
     {
-        if (isPlacing)
+        if (isPlacing && dragging)
         {
             UpdatePointer(context.ReadValue<Vector2>());
         }
@@ -220,10 +349,14 @@ public class GridPlacementController : MonoBehaviour
             {
                 TryPickUp();
             }
+            else if (pending && !dragging)
+            {
+                TryResumeDrag();
+            }
             return;
         }
 
-        if (isPlacing)
+        if (isPlacing && dragging)
         {
             Drop();
         }
@@ -258,29 +391,48 @@ public class GridPlacementController : MonoBehaviour
 
         movingPlaceable = placeable;
         currentDefinition = placeable.Definition;
+        currentRotation = placeable.Rotation;
         grid.Release(placeable.OriginCell, placeable.Size);
         StartDrag(placeable.gameObject);
         placeable.gameObject.SetActive(false);
     }
 
-    private void Drop()
+    private void TryResumeDrag()
     {
-        bool valid = hasOrigin && !IsPointerOverUI(pointAction.ReadValue<Vector2>()) && IsValid(currentDefinition, currentOrigin);
-        if (!valid)
+        Vector2 screen = pointAction.ReadValue<Vector2>();
+        if (IsPointerOverUI(screen))
         {
-            CancelPlacement();
             return;
         }
+        ShowGrid();
+        StartDragging(screen);
+        NotifyStateChanged();
+    }
 
-        Vector2Int origin = currentOrigin;
+    private void Drop()
+    {
+        Vector2 screen = pointAction.ReadValue<Vector2>();
 
         if (movingPlaceable != null)
         {
+            if (IsPointerOverSellZone(screen))
+            {
+                Sell();
+                return;
+            }
+
+            if (!hasOrigin || IsPointerOverUI(screen) || !IsValid(currentDefinition, currentOrigin, currentSize))
+            {
+                CancelPlacement();
+                return;
+            }
+
+            Vector2Int origin = currentOrigin;
             GridPlaceable placeable = movingPlaceable;
             movingPlaceable = null;
             grid.TryOccupy(origin, currentSize, placeable);
             placeable.SetOrigin(origin);
-            placeable.transform.position = grid.FootprintCenter(origin, currentSize);
+            placeable.transform.position = GetPlacementPosition(placeable, currentDefinition.Footprint.Size, origin, currentSize, currentRotation, placeable.transform.lossyScale);
             placeable.gameObject.SetActive(true);
             EndDrag();
             if (Moved != null)
@@ -290,12 +442,37 @@ public class GridPlacementController : MonoBehaviour
             return;
         }
 
-        GridPlaceable placed = Spawn(currentDefinition, origin);
-        EndDrag();
-        if (Placed != null)
+        bool valid = hasOrigin && !IsPointerOverUI(screen) && IsValid(currentDefinition, currentOrigin, currentSize);
+        if (valid)
         {
-            Placed(placed);
+            pendingOrigin = currentOrigin;
         }
+        else if (pending)
+        {
+            RefreshGhost(pendingOrigin);
+        }
+        else
+        {
+            CancelPlacement();
+            return;
+        }
+
+        pending = true;
+        StopDragging();
+        HideGrid();
+        NotifyStateChanged();
+    }
+
+    private void Sell()
+    {
+        GridPlaceable placeable = movingPlaceable;
+        movingPlaceable = null;
+        EndDrag();
+        if (Sold != null)
+        {
+            Sold(placeable);
+        }
+        Destroy(placeable.gameObject);
     }
 
     private void UpdatePointer(Vector2 screen)
@@ -305,13 +482,117 @@ public class GridPlacementController : MonoBehaviour
         {
             return;
         }
+        RefreshGhost(origin);
+    }
+
+    private void RefreshGhost(Vector2Int origin)
+    {
         hasOrigin = true;
         currentOrigin = origin;
 
-        bool valid = IsValid(currentDefinition, origin);
-        ghostTransform.position = grid.FootprintCenter(origin, currentSize);
-        ghostRenderer.color = valid ? ghostValidColor : ghostInvalidColor;
-        visual.ShowFootprint(origin, currentSize, valid);
+        bool valid = IsValid(currentDefinition, origin, currentSize);
+        ghostTransform.position = GetPlacementPosition(ghostSource, currentDefinition.Footprint.Size, origin, currentSize, currentRotation, ghostScale);
+        Color color = valid ? ghostValidColor : ghostInvalidColor;
+        for (int i = 0; i < ghostPartCount; i++)
+        {
+            ghostParts[i].color = color;
+        }
+        if (gridShown)
+        {
+            visual.ShowFootprint(origin, currentSize, valid);
+        }
+    }
+
+    private Vector2 GetPlacementPosition(GridPlaceable source, Vector2Int footprintSize, Vector2Int origin, Vector2Int size, int rotation, Vector2 scale)
+    {
+        Vector2 center = grid.FootprintCenter(origin, size);
+        if (source == null)
+        {
+            return center;
+        }
+        return center + source.GetPlacementOffset(footprintSize, grid.CellSize, rotation, scale);
+    }
+
+    private void BuildGhost(Transform source)
+    {
+        Vector3 rootScale = source.lossyScale;
+        Quaternion inverseRotation = Quaternion.Inverse(source.rotation);
+        ghostScale = rootScale;
+        ghostTransform.localScale = rootScale;
+        source.GetComponentsInChildren(true, sourceRenderers);
+        int count = 0;
+        for (int i = 0; i < sourceRenderers.Count; i++)
+        {
+            SpriteRenderer sourceRenderer = sourceRenderers[i];
+            Transform sourceTransform = sourceRenderer.transform;
+            if (sourceRenderer.sprite == null || !sourceRenderer.enabled || !IsActiveUnder(sourceTransform, source))
+            {
+                continue;
+            }
+            SpriteRenderer part = GetGhostPart(count);
+            count++;
+            Transform partTransform = part.transform;
+            Vector3 partScale = sourceTransform.lossyScale;
+            partTransform.localPosition = source.InverseTransformPoint(sourceTransform.position);
+            partTransform.localRotation = inverseRotation * sourceTransform.rotation;
+            partTransform.localScale = new Vector3(SafeDivide(partScale.x, rootScale.x), SafeDivide(partScale.y, rootScale.y), 1f);
+            part.sprite = sourceRenderer.sprite;
+            part.drawMode = sourceRenderer.drawMode;
+            part.size = sourceRenderer.size;
+            part.flipX = sourceRenderer.flipX;
+            part.flipY = sourceRenderer.flipY;
+            part.sortingLayerID = ghostRenderer.sortingLayerID;
+            part.sortingOrder = ghostRenderer.sortingOrder + sourceRenderer.sortingOrder;
+            part.gameObject.SetActive(true);
+        }
+        sourceRenderers.Clear();
+        for (int i = count; i < ghostParts.Count; i++)
+        {
+            ghostParts[i].gameObject.SetActive(false);
+        }
+        ghostPartCount = count;
+    }
+
+    private SpriteRenderer GetGhostPart(int index)
+    {
+        if (index < ghostParts.Count)
+        {
+            return ghostParts[index];
+        }
+        GameObject partObject = new GameObject("GhostPart");
+        partObject.layer = ghostRenderer.gameObject.layer;
+        partObject.transform.SetParent(ghostTransform, false);
+        SpriteRenderer part = partObject.AddComponent<SpriteRenderer>();
+        part.sharedMaterial = ghostRenderer.sharedMaterial;
+        ghostParts.Add(part);
+        return part;
+    }
+
+    private void HideGhost()
+    {
+        for (int i = 0; i < ghostPartCount; i++)
+        {
+            ghostParts[i].gameObject.SetActive(false);
+        }
+        ghostPartCount = 0;
+    }
+
+    private static bool IsActiveUnder(Transform target, Transform root)
+    {
+        while (target != null && target != root)
+        {
+            if (!target.gameObject.activeSelf)
+            {
+                return false;
+            }
+            target = target.parent;
+        }
+        return true;
+    }
+
+    private static float SafeDivide(float value, float divisor)
+    {
+        return Mathf.Approximately(divisor, 0f) ? value : value / divisor;
     }
 
     private Vector2 ScreenToWorld(Vector2 screen)
@@ -334,5 +615,33 @@ public class GridPlacementController : MonoBehaviour
         raycastResults.Clear();
         eventSystem.RaycastAll(pointerData, raycastResults);
         return raycastResults.Count > 0;
+    }
+
+    private bool IsPointerOverSellZone(Vector2 screen)
+    {
+        if (sellZones.Length == 0 || !IsPointerOverUI(screen))
+        {
+            return false;
+        }
+        for (int i = 0; i < raycastResults.Count; i++)
+        {
+            Transform hit = raycastResults[i].gameObject.transform;
+            for (int j = 0; j < sellZones.Length; j++)
+            {
+                if (sellZones[j] != null && hit.IsChildOf(sellZones[j]))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void NotifyStateChanged()
+    {
+        if (StateChanged != null)
+        {
+            StateChanged();
+        }
     }
 }

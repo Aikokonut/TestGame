@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class PathMotion : MonoBehaviour, ITrapModule
+public class PathTrap : TrapBaseEntity
 {
     private const int MaxPoints = 16;
 
@@ -44,9 +44,9 @@ public class PathMotion : MonoBehaviour, ITrapModule
         StartCoroutine(Run());
     }
 
-    public void Refresh(TrapBaseEntity trap)
+    protected override void OnRefresh()
     {
-        PathFeature variant = trap.FindActiveFeature<PathFeature>();
+        PathFeature variant = FindActiveFeature<PathFeature>();
         if (variant != currentVariant)
         {
             BuildPath(variant);
@@ -54,7 +54,7 @@ public class PathMotion : MonoBehaviour, ITrapModule
             UpdateTrack();
         }
         float previousSpeed = currentSpeed;
-        currentSpeed = trap.GetStat(TrapStat.Speed, speed);
+        currentSpeed = GetStat(TrapStat.Speed, speed);
         if (currentSpeed != 0f)
         {
             float now = Time.fixedTime;

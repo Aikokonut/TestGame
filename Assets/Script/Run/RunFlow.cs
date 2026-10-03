@@ -31,6 +31,7 @@ public class RunFlow : MonoBehaviour
     private Action<Bot> onBotEscaped;
     private Action onWaveCleared;
     private Action<GridPlaceable> onTrapPlaced;
+    private Action<GridPlaceable> onTrapSold;
     private Action<RewardData, int> onRewardGranted;
     private RunPhase phase;
     private int waveNumber;
@@ -75,6 +76,7 @@ public class RunFlow : MonoBehaviour
         onBotEscaped = OnBotEscaped;
         onWaveCleared = OnWaveCleared;
         onTrapPlaced = OnTrapPlaced;
+        onTrapSold = OnTrapSold;
         onRewardGranted = OnRewardGranted;
     }
 
@@ -84,6 +86,7 @@ public class RunFlow : MonoBehaviour
         spawner.BotEscaped += onBotEscaped;
         spawner.WaveCleared += onWaveCleared;
         placement.Placed += onTrapPlaced;
+        placement.Sold += onTrapSold;
         economy.RewardGranted += onRewardGranted;
     }
 
@@ -93,6 +96,7 @@ public class RunFlow : MonoBehaviour
         spawner.BotEscaped -= onBotEscaped;
         spawner.WaveCleared -= onWaveCleared;
         placement.Placed -= onTrapPlaced;
+        placement.Sold -= onTrapSold;
         economy.RewardGranted -= onRewardGranted;
     }
 
@@ -195,6 +199,11 @@ public class RunFlow : MonoBehaviour
     private void OnTrapPlaced(GridPlaceable placeable)
     {
         inventory.TryConsume(placeable.Definition);
+    }
+
+    private void OnTrapSold(GridPlaceable placeable)
+    {
+        economy.Refund(placeable.Definition.BaseCost, this);
     }
 
     private void OnRewardGranted(RewardData reward, int granted)

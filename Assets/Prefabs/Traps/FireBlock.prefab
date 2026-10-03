@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7300000000000000004}
   - component: {fileID: 7300000000000000005}
   - component: {fileID: 7300000000000000006}
+  - component: {fileID: 2470236358834088830}
   m_Layer: 0
   m_Name: FireBlock
   m_TagString: Untagged
@@ -153,3 +154,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TimedHazard
   area: {fileID: 7300000000000000005}
   view: {fileID: 7300000000000000004}
+--- !u!114 &2470236358834088830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3e7d15c2a84f06b1e4a7c93d5f8e20, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GridPlaceable
+  definition: {fileID: 0}
+  useGroundPoint: 0
+  groundPoint: {x: 0, y: 0}

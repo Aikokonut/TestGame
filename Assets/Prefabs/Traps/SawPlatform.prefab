@@ -9,7 +9,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7300000000000000115}
-  - component: {fileID: 7300000000000000116}
+  - component: {fileID: 7300000000000000123}
+  - component: {fileID: -8189893029834955898}
   m_Layer: 0
   m_Name: SawPlatform
   m_TagString: Untagged
@@ -33,7 +34,7 @@ Transform:
   - {fileID: 7300000000000000118}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7300000000000000116
+--- !u!114 &-8189893029834955898
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -42,17 +43,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 7300000000000000114}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5a3c9d42a53a4fd487a19f53d8117279, type: 3}
+  m_Script: {fileID: 11500000, guid: 9b3e7d15c2a84f06b1e4a7c93d5f8e20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PathMotion
-  mover: {fileID: 7300000000000000120}
-  track: {fileID: 0}
-  points:
-  - {x: -1.5, y: 0}
-  - {x: 1.5, y: 0}
-  loop: 0
-  speed: 2
-  spinSpeed: -540
+  m_EditorClassIdentifier: Assembly-CSharp::GridPlaceable
+  definition: {fileID: 11400000, guid: 8f85aa71bdde4832a76e9b63ac5a650e, type: 2}
+  useGroundPoint: 0
+  groundPoint: {x: 0, y: 0}
 --- !u!1 &7300000000000000117
 GameObject:
   m_ObjectHideFlags: 0
@@ -222,4 +218,24 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4f6c2a9e1b7d4c3e8a5f0d2b6e9c1a74, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Trap
-  damage: 8
+--- !u!114 &7300000000000000123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8b4d2f6a1c3e4b9d7f5a0c2e4b6d8f13, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PathTrap
+  definition: {fileID: 11400000, guid: 8f85aa71bdde4832a76e9b63ac5a650e, type: 2}
+  mover: {fileID: 7300000000000000120}
+  track: {fileID: 0}
+  points:
+  - {x: -1.5, y: 0}
+  - {x: 1.5, y: 0}
+  loop: 0
+  speed: 2
+  spinSpeed: -540

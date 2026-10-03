@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,25 +7,14 @@ public abstract class TrapBaseEntity : MonoBehaviour
     [SerializeField] private TrapDefinition definition;
 
     private readonly List<TrapFeature> activeFeatures = new List<TrapFeature>(4);
-    private readonly List<ITrapModule> attachmentModules = new List<ITrapModule>(4);
-    private readonly List<ITrapModule> moduleBuffer = new List<ITrapModule>(4);
     private TrapUpgradeSystem upgrades;
-    private ITrapModule[] modules;
     private GameObject[] attachments;
+
+    public event Action<TrapBaseEntity> Refreshed;
 
     public TrapDefinition Definition
     {
         get { return definition; }
-    }
-
-    public int ActiveFeatureCount
-    {
-        get { return activeFeatures.Count; }
-    }
-
-    public TrapFeature GetActiveFeature(int index)
-    {
-        return activeFeatures[index];
     }
 
     public void Refresh(TrapDefinition trapDefinition, TrapUpgradeSystem upgradeSystem)
@@ -34,20 +24,12 @@ public abstract class TrapBaseEntity : MonoBehaviour
             definition = trapDefinition;
         }
         upgrades = upgradeSystem;
-        if (modules == null)
-        {
-            modules = GetComponentsInChildren<ITrapModule>(true);
-        }
         RefreshFeatures();
-        for (int i = 0; i < modules.Length; i++)
-        {
-            modules[i].Refresh(this);
-        }
-        for (int i = 0; i < attachmentModules.Count; i++)
-        {
-            attachmentModules[i].Refresh(this);
-        }
         OnRefresh();
+        if (Refreshed != null)
+        {
+            Refreshed(this);
+        }
     }
 
     public float GetStat(TrapStat stat, float fallback)
@@ -82,16 +64,10 @@ public abstract class TrapBaseEntity : MonoBehaviour
         return upgrades != null ? upgrades.GetStat(definition, feature, stat, baseValue) : baseValue;
     }
 
-    public bool HasFeature(TrapFeature feature)
+    public void Hit(Bot target, Vector2 point)
     {
-        for (int i = 0; i < activeFeatures.Count; i++)
-        {
-            if (activeFeatures[i] == feature)
-            {
-                return true;
-            }
-        }
-        return false;
+        target.TakeDamage(GetStat(TrapStat.Damage, 0f));
+        ReportHit(target, point);
     }
 
     public void ReportHit(Bot target, Vector2 point)
@@ -180,11 +156,6 @@ public abstract class TrapBaseEntity : MonoBehaviour
             }
             instance = Instantiate(feature.Attachment, transform);
             attachments[index] = instance;
-            instance.GetComponentsInChildren(true, moduleBuffer);
-            for (int i = 0; i < moduleBuffer.Count; i++)
-            {
-                attachmentModules.Add(moduleBuffer[i]);
-            }
         }
         if (instance.activeSelf != unlocked)
         {

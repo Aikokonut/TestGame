@@ -10,15 +10,15 @@ public class ShopUI : MonoBehaviour
     [SerializeField] private RunFlow run;
     [SerializeField] private EconomySystem economy;
     [SerializeField] private ShopSystem shop;
-    [SerializeField] private TrapInventory inventory;
     [SerializeField] private GridPlacementController placement;
-    [SerializeField] private TrapDatabase database;
 
     [Header("Panels")]
     [SerializeField] private GameObject shopPanel;
     [SerializeField] private GameObject buildPanel;
     [SerializeField] private GameObject resultPanel;
-    [SerializeField] private GameObject inventoryPanel;
+    [SerializeField] private GameObject sellZonesRoot;
+    [SerializeField] private UISlidePanel shopSlide;
+    [SerializeField] private UISlidePanel actionBarSlide;
 
     [Header("Texts")]
     [SerializeField] private Text moneyText;
@@ -32,25 +32,29 @@ public class ShopUI : MonoBehaviour
     [SerializeField] private Button restartButton;
     [SerializeField] private Button restockButton;
     [SerializeField] private Button rerollButton;
+    [SerializeField] private Button confirmButton;
+    [SerializeField] private Button rotateButton;
+    [SerializeField] private Button cancelButton;
 
     [Header("Templates")]
     [SerializeField] private ShopOfferView offerTemplate;
     [SerializeField] private Transform offerRoot;
-    [SerializeField] private InventoryCardView cardTemplate;
-    [SerializeField] private Transform cardRoot;
 
     private ShopOfferView[] offerViews;
-    private InventoryCardView[] cardViews;
     private Action<int> onMoneyChanged;
     private Action onShopChanged;
-    private Action onInventoryChanged;
     private Action<RunPhase> onPhaseChanged;
+    private Action onPlacementStateChanged;
     private UnityAction onBuild;
     private UnityAction onWave;
     private UnityAction onNext;
     private UnityAction onRestart;
     private UnityAction onRestock;
     private UnityAction onReroll;
+    private UnityAction onConfirm;
+    private UnityAction onRotate;
+    private UnityAction onCancel;
+    private int pendingOffer = -1;
 
     private void Awake()
     {
@@ -58,12 +62,15 @@ public class ShopUI : MonoBehaviour
         onReroll = RerollShop;
         onMoneyChanged = OnMoneyChanged;
         onShopChanged = RefreshOffers;
-        onInventoryChanged = RefreshCards;
         onPhaseChanged = OnPhaseChanged;
-        onBuild = run.EnterBuild;
+        onPlacementStateChanged = OnPlacementStateChanged;
+        onBuild = StartFromShop;
         onWave = run.StartWave;
         onNext = run.NextRound;
         onRestart = run.StartRun;
+        onConfirm = ConfirmPlacement;
+        onRotate = placement.RotatePlacement;
+        onCancel = placement.CancelPlacement;
 
         offerTemplate.gameObject.SetActive(false);
         offerViews = new ShopOfferView[shop.OfferCount];
@@ -74,60 +81,79 @@ public class ShopUI : MonoBehaviour
             view.Bind(this, i, null);
             offerViews[i] = view;
         }
-
-        cardTemplate.gameObject.SetActive(false);
-        cardViews = new InventoryCardView[database.Count];
-        for (int i = 0; i < cardViews.Length; i++)
-        {
-            InventoryCardView view = Instantiate(cardTemplate, cardRoot);
-            view.gameObject.SetActive(true);
-            view.Bind(this, database.Get(i));
-            cardViews[i] = view;
-        }
     }
 
     private void OnEnable()
     {
         economy.MoneyChanged += onMoneyChanged;
         shop.Changed += onShopChanged;
-        inventory.Changed += onInventoryChanged;
         run.PhaseChanged += onPhaseChanged;
+        placement.StateChanged += onPlacementStateChanged;
         buildButton.onClick.AddListener(onBuild);
         waveButton.onClick.AddListener(onWave);
         nextButton.onClick.AddListener(onNext);
         restartButton.onClick.AddListener(onRestart);
         restockButton.onClick.AddListener(onRestock);
         rerollButton.onClick.AddListener(onReroll);
+        confirmButton.onClick.AddListener(onConfirm);
+        rotateButton.onClick.AddListener(onRotate);
+        cancelButton.onClick.AddListener(onCancel);
     }
 
     private void OnDisable()
     {
         economy.MoneyChanged -= onMoneyChanged;
         shop.Changed -= onShopChanged;
-        inventory.Changed -= onInventoryChanged;
         run.PhaseChanged -= onPhaseChanged;
+        placement.StateChanged -= onPlacementStateChanged;
         buildButton.onClick.RemoveListener(onBuild);
         waveButton.onClick.RemoveListener(onWave);
         nextButton.onClick.RemoveListener(onNext);
         restartButton.onClick.RemoveListener(onRestart);
         restockButton.onClick.RemoveListener(onRestock);
         rerollButton.onClick.RemoveListener(onReroll);
+        confirmButton.onClick.RemoveListener(onConfirm);
+        rotateButton.onClick.RemoveListener(onRotate);
+        cancelButton.onClick.RemoveListener(onCancel);
     }
 
     public void BuyOffer(int index)
     {
-        if (run.Phase == RunPhase.Shop)
+        if (run.Phase == RunPhase.Shop && shop.GetOffer(index).Type == ShopItemType.Upgrade)
         {
             shop.TryBuy(index);
         }
     }
 
-    public void BeginCardPlacement(TrapDefinition trap)
+    public void BeginOfferPlacement(int index)
     {
-        if (run.Phase == RunPhase.Build && inventory.GetQuantity(trap) > 0)
+        if (run.Phase != RunPhase.Shop || !shop.CanBuy(index))
         {
-            placement.BeginPlacement(trap);
+            return;
         }
+        ShopOffer offer = shop.GetOffer(index);
+        if (offer.Type == ShopItemType.Trap && placement.BeginPlacement(offer.Trap))
+        {
+            pendingOffer = index;
+        }
+    }
+
+    private void ConfirmPlacement()
+    {
+        if (pendingOffer < 0 || !placement.CanConfirm)
+        {
+            return;
+        }
+        if (shop.TryBuy(pendingOffer))
+        {
+            placement.ConfirmPlacement();
+        }
+    }
+
+    private void StartFromShop()
+    {
+        run.EnterBuild();
+        run.StartWave();
     }
 
     public void RestockShop()
@@ -146,18 +172,23 @@ public class ShopUI : MonoBehaviour
         }
     }
 
-    public void SellCard(TrapDefinition trap)
-    {
-        if (run.Phase == RunPhase.Shop)
-        {
-            shop.TrySell(trap);
-        }
-    }
-
     private void OnMoneyChanged(int money)
     {
         RefreshMoney();
         RefreshOffers();
+    }
+
+    private void OnPlacementStateChanged()
+    {
+        bool placing = placement.IsPlacing;
+        if (!placing)
+        {
+            pendingOffer = -1;
+        }
+        shopSlide.SetShown(!placing);
+        actionBarSlide.SetShown(placing && !placement.IsMoving);
+        confirmButton.interactable = placement.CanConfirm;
+        sellZonesRoot.SetActive(placement.IsMoving);
     }
 
     private void OnPhaseChanged(RunPhase phase)
@@ -165,8 +196,8 @@ public class ShopUI : MonoBehaviour
         shopPanel.SetActive(phase == RunPhase.Shop);
         buildPanel.SetActive(phase == RunPhase.Build);
         resultPanel.SetActive(phase == RunPhase.Result);
-        inventoryPanel.SetActive(phase == RunPhase.Shop || phase == RunPhase.Build);
         phaseText.text = PhaseNames[(int)phase];
+        placement.SetInteractable(phase == RunPhase.Shop || phase == RunPhase.Build);
 
         if (phase == RunPhase.Result)
         {
@@ -175,7 +206,7 @@ public class ShopUI : MonoBehaviour
 
         RefreshMoney();
         RefreshOffers();
-        RefreshCards();
+        OnPlacementStateChanged();
     }
 
     private void RefreshMoney()
@@ -199,27 +230,6 @@ public class ShopUI : MonoBehaviour
             string description = offer.Description;
             string title = string.IsNullOrEmpty(description) ? offer.DisplayName : offer.DisplayName + "\n" + description;
             offerViews[i].Refresh(title + "\n$" + offer.Price + "  x" + shop.GetRemaining(i), shop.CanBuy(i));
-        }
-    }
-
-    private void RefreshCards()
-    {
-        if (run.Phase != RunPhase.Shop && run.Phase != RunPhase.Build)
-        {
-            return;
-        }
-        for (int i = 0; i < cardViews.Length; i++)
-        {
-            TrapDefinition trap = cardViews[i].Trap;
-            int quantity = inventory.GetQuantity(trap);
-            bool owned = quantity > 0;
-            cardViews[i].gameObject.SetActive(owned);
-            if (!owned)
-            {
-                continue;
-            }
-            string name = trap != null ? trap.DisplayName : "-";
-            cardViews[i].Refresh(name + "  x" + quantity, true);
         }
     }
 }

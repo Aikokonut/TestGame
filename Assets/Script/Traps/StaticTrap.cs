@@ -1,4 +1,4 @@
-public class HazardTrap : TrapBaseEntity
+public class StaticTrap : TrapBaseEntity
 {
     protected override void OnRefresh()
     {

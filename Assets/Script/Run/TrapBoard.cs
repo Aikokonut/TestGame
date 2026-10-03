@@ -12,6 +12,7 @@ public class TrapBoard : MonoBehaviour
 
     private readonly List<GridPlaceable> placed = new List<GridPlaceable>(64);
     private Action<GridPlaceable> onPlaced;
+    private Action<GridPlaceable> onSold;
     private Action onUpgradesChanged;
 
     public int Count
@@ -22,18 +23,21 @@ public class TrapBoard : MonoBehaviour
     private void Awake()
     {
         onPlaced = Register;
+        onSold = Unregister;
         onUpgradesChanged = ApplyUpgrades;
     }
 
     private void OnEnable()
     {
         placement.Placed += onPlaced;
+        placement.Sold += onSold;
         upgrades.Changed += onUpgradesChanged;
     }
 
     private void OnDisable()
     {
         placement.Placed -= onPlaced;
+        placement.Sold -= onSold;
         upgrades.Changed -= onUpgradesChanged;
     }
 
@@ -83,6 +87,11 @@ public class TrapBoard : MonoBehaviour
     {
         placed.Add(placeable);
         placeable.ApplyUpgrades(upgrades);
+    }
+
+    private void Unregister(GridPlaceable placeable)
+    {
+        placed.Remove(placeable);
     }
 
     private void ApplyUpgrades()

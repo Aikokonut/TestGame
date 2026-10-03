@@ -49,7 +49,6 @@ public class GridVisual : MonoBehaviour
         overlayMaterial = new Material(gridMaterial);
         overlayMaterial.SetVector(GridOriginId, origin);
         overlayMaterial.SetFloat(CellSizeId, cellSize);
-        overlayMaterial.SetFloat(RadiusId, revealRadius * cellSize);
         overlayMaterial.SetFloat(FadeDurationId, fadeDuration);
         overlay.sharedMaterial = overlayMaterial;
     }
@@ -79,6 +78,7 @@ public class GridVisual : MonoBehaviour
     public void ShowFootprint(Vector2Int originCell, Vector2Int size, bool valid)
     {
         overlayMaterial.SetVector(CenterId, grid.FootprintCenter(originCell, size));
+        overlayMaterial.SetFloat(RadiusId, (revealRadius + Mathf.Max(size.x, size.y) * 0.5f) * grid.CellSize);
         Color color = valid ? validColor : invalidColor;
         int index = 0;
         for (int y = 0; y < size.y && index < maxFootprintCells; y++)
