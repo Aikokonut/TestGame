@@ -319,32 +319,32 @@ public class Bot : MonoBehaviour
         return time - lastJumpTime >= jumpCooldown && body.IsTouching(groundFilter);
     }
 
-    private void OnDrawGizmos()
-    {
-        if (!drawGizmos)
-        {
-            return;
-        }
+    // private void OnDrawGizmos()
+    // {
+    //     if (!drawGizmos)
+    //     {
+    //         return;
+    //     }
 
-        Collider2D sensorCollider = bodyCollider != null ? bodyCollider : GetComponent<Collider2D>();
-        if (sensorCollider == null)
-        {
-            return;
-        }
+    //     Collider2D sensorCollider = bodyCollider != null ? bodyCollider : GetComponent<Collider2D>();
+    //     if (sensorCollider == null)
+    //     {
+    //         return;
+    //     }
 
-        bool playing = Application.isPlaying;
-        Bounds bounds = sensorCollider.bounds;
-        float front = bounds.max.x;
-        float feet = bounds.min.y;
-        float wallLength = playing ? wallDistance : wallRayDistance + moveSpeed * wallLookAheadTime;
-        float ahead = playing ? gapAhead : gapRayBaseOffset + moveSpeed * gapLookAheadTime;
+    //     bool playing = Application.isPlaying;
+    //     Bounds bounds = sensorCollider.bounds;
+    //     float front = bounds.max.x;
+    //     float feet = bounds.min.y;
+    //     float wallLength = playing ? wallDistance : wallRayDistance + moveSpeed * wallLookAheadTime;
+    //     float ahead = playing ? gapAhead : gapRayBaseOffset + moveSpeed * gapLookAheadTime;
 
-        Vector3 wallStart = new Vector3(front + wallRayStartX, feet + wallRayHeight, 0f);
-        Gizmos.color = playing && wallHit ? Color.red : Color.green;
-        Gizmos.DrawLine(wallStart, wallStart + Vector3.right * wallLength);
+    //     Vector3 wallStart = new Vector3(front + wallRayStartX, feet + wallRayHeight, 0f);
+    //     Gizmos.color = playing && wallHit ? Color.red : Color.green;
+    //     Gizmos.DrawLine(wallStart, wallStart + Vector3.right * wallLength);
 
-        Vector3 gapStart = new Vector3(front + ahead, feet + gapRayHeight, 0f);
-        Gizmos.color = playing && !groundAhead ? Color.red : Color.cyan;
-        Gizmos.DrawLine(gapStart, gapStart + Vector3.down * (gapRayHeight + gapRayDistance));
-    }
+    //     Vector3 gapStart = new Vector3(front + ahead, feet + gapRayHeight, 0f);
+    //     Gizmos.color = playing && !groundAhead ? Color.red : Color.cyan;
+    //     Gizmos.DrawLine(gapStart, gapStart + Vector3.down * (gapRayHeight + gapRayDistance));
+    // }
 }
