@@ -83,6 +83,17 @@ public class TrapBoard : MonoBehaviour
         grid.ClearAll();
     }
 
+    public void ResetForWave()
+    {
+        for (int i = 0; i < placed.Count; i++)
+        {
+            if (placed[i] != null && placed[i].Entity != null)
+            {
+                placed[i].Entity.ResetForWave();
+            }
+        }
+    }
+
     private void Register(GridPlaceable placeable)
     {
         placed.Add(placeable);

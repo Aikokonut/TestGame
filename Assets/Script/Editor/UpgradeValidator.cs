@@ -299,7 +299,6 @@ public static class UpgradeValidator
 
     private static void CheckPath(UpgradeData upgrade, List<UpgradeIssue> results)
     {
-        UpgradeBranch branch = upgrade.Branch;
         for (int i = 0; i < upgrade.RequirementCount; i++)
         {
             UpgradeData requirement = upgrade.GetRequirement(i);
@@ -318,13 +317,9 @@ public static class UpgradeValidator
             {
                 Add(results, MessageType.Warning, label + "'" + requirement.DisplayName + "' is for " + UpgradeText.DescribeTarget(requirement) + ", not the same traps as this upgrade.", UpgradeFix.None);
             }
-            if (branch != null && requirement.Branch != null && requirement.Branch != branch)
+            if (TrapEditorUtility.IsExclusive(upgrade, requirement))
             {
-                Add(results, MessageType.Error, label + "'" + requirement.DisplayName + "' is in the " + requirement.Branch.DisplayName + " branch, this one is in " + branch.DisplayName + ". They can never both be owned.", UpgradeFix.None);
-            }
-            if (upgrade.Excludes(requirement))
-            {
-                Add(results, MessageType.Error, label + "'" + requirement.DisplayName + "' is also in Excludes. It can never be bought.", UpgradeFix.None);
+                Add(results, MessageType.Error, label + "'" + requirement.DisplayName + "' is also linked as 'pick only one'. This upgrade can never be bought.", UpgradeFix.None);
             }
         }
         for (int i = 0; i < upgrade.ExcludeCount; i++)
@@ -339,24 +334,6 @@ public static class UpgradeValidator
                 Add(results, MessageType.Error, "Excludes " + (i + 1) + ": an upgrade cannot exclude itself.", UpgradeFix.None);
             }
         }
-        if (branch != null && !upgrade.IsBranchRoot && !HasBranchRoot(upgrade, branch))
-        {
-            Add(results, MessageType.Error, "No upgrade opens the " + branch.DisplayName + " branch for these traps. Tick 'Opens Branch' on the first " + branch.DisplayName + " upgrade, otherwise this one can never be bought.", UpgradeFix.None);
-        }
-    }
-
-    private static bool HasBranchRoot(UpgradeData upgrade, UpgradeBranch branch)
-    {
-        List<UpgradeData> all = TrapEditorUtility.Upgrades;
-        for (int i = 0; i < all.Count; i++)
-        {
-            UpgradeData candidate = all[i];
-            if (candidate.IsBranchRoot && candidate.Branch == branch && candidate.SharesTargetWith(upgrade))
-            {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void Add(List<UpgradeIssue> results, MessageType type, string text, UpgradeFix fix)

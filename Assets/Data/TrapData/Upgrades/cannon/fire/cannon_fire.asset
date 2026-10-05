@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c16a3e94b36570a45a1ceea4ddcc64c0, type: 3}
+  m_Name: cannon_fire
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
+  id: cannon_fire
+  displayName: Fire
+  description: "\t\t\t\t\t\t\t\t\t\t\t\t\t\t"
+  icon: {fileID: 0}
+  cost: 30
+  targetMode: 0
+  targetTrap: {fileID: 11400000, guid: 1750c19899104ee68ac8c0539483c6b8, type: 2}
+  targetTag: 
+  targetCategory: 0
+  requires: []
+  branch: {fileID: 11400000, guid: fb9bdd23623c4e6a8f4ad4baf8693ead, type: 2}
+  isBranchRoot: 0
+  excludes:
+  - {fileID: 11400000, guid: 6e1107922e5b4fee9b16b84092edc8af, type: 2}
+  effects:
+  - type: 1
+    feature: {fileID: 11400000, guid: f862a5ce39194c54a55123312e602f6a, type: 2}
+    stat: 0
+    mode: 1
+    value: 0

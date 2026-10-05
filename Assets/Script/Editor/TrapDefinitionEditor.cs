@@ -171,7 +171,7 @@ public class TrapDefinitionEditor : Editor
             string label = upgrade.DisplayName + "   $" + upgrade.Cost + "   " + UpgradeText.Summarize(upgrade);
             if (upgrade.Branch != null)
             {
-                label += "   [" + upgrade.Branch.DisplayName + (upgrade.IsBranchRoot ? " root]" : "]");
+                label += "   [" + upgrade.Branch.DisplayName + "]";
             }
             if (problems > 0)
             {

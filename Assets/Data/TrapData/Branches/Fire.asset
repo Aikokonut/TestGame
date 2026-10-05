@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Fire
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeBranch
   displayName: Fire
-  description: Burns bots over time. Picking a Fire root locks the other branches on the same trap.
+  description: Burns bots over time. Picking Fire locks the other Element branches on the same trap.
   icon: {fileID: 0}
   color: {r: 0.95, g: 0.45, b: 0.15, a: 1}
+  group: Element

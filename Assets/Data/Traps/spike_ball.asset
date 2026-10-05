@@ -35,7 +35,6 @@ MonoBehaviour:
     value: 2
   features:
   - {fileID: 11400000, guid: 4c7acffe9acc41bebbcd529bc464f198, type: 2}
-  - {fileID: 11400000, guid: e0a457750f914e2caba5ff63c16a543b, type: 2}
   - {fileID: 11400000, guid: f862a5ce39194c54a55123312e602f6a, type: 2}
   - {fileID: 11400000, guid: 4a412b9f02a5444eafa3e83ee4b0bc65, type: 2}
   - {fileID: 11400000, guid: 849da05fc5db5134688192cae68a33cc, type: 2}

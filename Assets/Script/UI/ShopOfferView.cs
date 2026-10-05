@@ -7,6 +7,7 @@ public class ShopOfferView : MonoBehaviour, IPointerDownHandler
 {
     [SerializeField] private Button button;
     [SerializeField] private Text label;
+    [SerializeField] private Text priceText;
     [SerializeField] private Image icon;
 
     private ShopUI owner;
@@ -29,9 +30,13 @@ public class ShopOfferView : MonoBehaviour, IPointerDownHandler
         }
     }
 
-    public void Refresh(string text, bool interactable)
+    public void Refresh(string text, string price, bool interactable)
     {
         label.text = text;
+        if (priceText != null)
+        {
+            priceText.text = price;
+        }
         button.interactable = interactable;
     }
 

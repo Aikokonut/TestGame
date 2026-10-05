@@ -8,10 +8,11 @@ public class ExplosionFeature : TrapFeature
     private static readonly Bot[] Damaged = new Bot[32];
 
     [SerializeField] private LayerMask targetMask = ~0;
+    [SerializeField] private bool explodeOnBreak;
 
     public override string Behaviour
     {
-        get { return "On hit: explodes and deals Damage to every bot within Radius."; }
+        get { return (explodeOnBreak ? "On break: explodes and deals Damage to every bot within Radius." : "On hit or impact: explodes and deals Damage to every bot within Radius.") + " If the trap has Fire, every bot in the area burns. If it has Ice, every bot in the area is slowed."; }
     }
 
     public override TrapStat[] RequiredStats
@@ -26,6 +27,30 @@ public class ExplosionFeature : TrapFeature
 
     public override void OnHit(TrapBaseEntity trap, Bot target, Vector2 point)
     {
+        if (!explodeOnBreak)
+        {
+            Explode(trap, point);
+        }
+    }
+
+    public override void OnImpact(TrapBaseEntity trap, Vector2 point)
+    {
+        if (!explodeOnBreak)
+        {
+            Explode(trap, point);
+        }
+    }
+
+    public override void OnBreak(TrapBaseEntity trap, Vector2 point)
+    {
+        if (explodeOnBreak)
+        {
+            Explode(trap, point);
+        }
+    }
+
+    private void Explode(TrapBaseEntity trap, Vector2 point)
+    {
         float radius = trap.GetFeatureStat(this, TrapStat.Radius);
         float damage = trap.GetFeatureStat(this, TrapStat.Damage);
         if (radius <= 0f || damage <= 0f)
@@ -37,6 +62,8 @@ public class ExplosionFeature : TrapFeature
         filter.useTriggers = false;
         int count = Physics2D.OverlapCircle(point, radius, filter, Hits);
         int damagedCount = 0;
+        BurnFeature burn = trap.FindActiveFeature<BurnFeature>();
+        SlowFeature slow = trap.FindActiveFeature<SlowFeature>();
         for (int i = 0; i < count; i++)
         {
             Rigidbody2D body = Hits[i].attachedRigidbody;
@@ -48,6 +75,14 @@ public class ExplosionFeature : TrapFeature
             }
             Damaged[damagedCount++] = bot;
             bot.TakeDamage(damage);
+            if (burn != null)
+            {
+                burn.OnHit(trap, bot, point);
+            }
+            if (slow != null)
+            {
+                slow.OnHit(trap, bot, point);
+            }
         }
         for (int i = 0; i < damagedCount; i++)
         {

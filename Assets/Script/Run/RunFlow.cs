@@ -216,6 +216,7 @@ public class RunFlow : MonoBehaviour
 
     private void EndWave()
     {
+        board.ResetForWave();
         economy.GrantWaveClear(this);
         if (waveEscapes <= maxEscapesForSurvival)
         {

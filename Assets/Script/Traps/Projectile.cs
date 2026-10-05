@@ -76,6 +76,10 @@ public class Projectile : MonoBehaviour
         }
         if (stopOnWalls && !other.isTrigger && (ownerTransform == null || !other.transform.IsChildOf(ownerTransform)))
         {
+            if (owner != null)
+            {
+                owner.ReportImpact(body.position);
+            }
             Despawn();
         }
     }

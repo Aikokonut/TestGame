@@ -85,6 +85,10 @@ public class TrapFeature : ScriptableObject
     {
     }
 
+    public virtual void OnBreak(TrapBaseEntity trap, Vector2 point)
+    {
+    }
+
     public virtual void ModifyStat(TrapStat stat, ref float flat, ref float percent)
     {
     }

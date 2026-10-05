@@ -24,6 +24,8 @@ public static class TrapEditorUtility
     private static readonly List<TrapFeature> features = new List<TrapFeature>();
     private static readonly List<UpgradeBranch> branches = new List<UpgradeBranch>();
     private static readonly List<TrapStatValue> statBuffer = new List<TrapStatValue>();
+    private static readonly List<UpgradeData> groupA = new List<UpgradeData>();
+    private static readonly List<UpgradeData> groupB = new List<UpgradeData>();
     private static bool dirty = true;
 
     static TrapEditorUtility()
@@ -413,7 +415,6 @@ public static class TrapEditorUtility
 
     public static UpgradeData CreateUpgrade(string displayName, TrapDefinition trap, TrapFeature unlock, UpgradeData requirement)
     {
-        EnsureFolder(UpgradeFolder);
         UpgradeData upgrade = ScriptableObject.CreateInstance<UpgradeData>();
         SerializedObject data = new SerializedObject(upgrade);
         data.FindProperty("displayName").stringValue = displayName;
@@ -445,11 +446,75 @@ public static class TrapEditorUtility
         data.FindProperty("id").stringValue = id;
         data.ApplyModifiedPropertiesWithoutUndo();
 
-        AssetDatabase.CreateAsset(upgrade, AssetDatabase.GenerateUniqueAssetPath(UpgradeFolder + "/" + id + ".asset"));
+        string folder = GetUpgradeFolder(upgrade);
+        EnsureFolder(folder);
+        AssetDatabase.CreateAsset(upgrade, AssetDatabase.GenerateUniqueAssetPath(folder + "/" + id + ".asset"));
         AddToDatabase(FirstDatabase, upgrade);
         AssetDatabase.SaveAssets();
         Invalidate();
         return upgrade;
+    }
+
+    public static string GetUpgradeFolder(UpgradeData upgrade)
+    {
+        string folder = UpgradeFolder + "/" + MakeId(string.Empty, GetIdPrefix(upgrade));
+        if (upgrade.Branch != null)
+        {
+            folder += "/" + MakeId(string.Empty, upgrade.Branch.DisplayName);
+        }
+        return folder;
+    }
+
+    public static void MoveToUpgradeFolder(UpgradeData upgrade)
+    {
+        if (upgrade == null)
+        {
+            return;
+        }
+        string path = AssetDatabase.GetAssetPath(upgrade);
+        if (string.IsNullOrEmpty(path) || !path.StartsWith(UpgradeFolder + "/", StringComparison.Ordinal))
+        {
+            return;
+        }
+        string folder = GetUpgradeFolder(upgrade);
+        int slash = path.LastIndexOf('/');
+        if (string.Equals(path.Substring(0, slash), folder, StringComparison.Ordinal))
+        {
+            return;
+        }
+        EnsureFolder(folder);
+        AssetDatabase.MoveAsset(path, AssetDatabase.GenerateUniqueAssetPath(folder + "/" + path.Substring(slash + 1)));
+    }
+
+    [MenuItem("Tools/Organize Trap Upgrade Folders")]
+    public static void OrganizeUpgradeFolders()
+    {
+        List<UpgradeData> list = Upgrades;
+        for (int i = 0; i < list.Count; i++)
+        {
+            MoveToUpgradeFolder(list[i]);
+        }
+        DeleteEmptyFolders(UpgradeFolder);
+        AssetDatabase.SaveAssets();
+        AssetDatabase.Refresh();
+        Invalidate();
+    }
+
+    private static void DeleteEmptyFolders(string folder)
+    {
+        if (!AssetDatabase.IsValidFolder(folder))
+        {
+            return;
+        }
+        string[] subFolders = AssetDatabase.GetSubFolders(folder);
+        for (int i = 0; i < subFolders.Length; i++)
+        {
+            DeleteEmptyFolders(subFolders[i]);
+            if (AssetDatabase.FindAssets(string.Empty, new string[] { subFolders[i] }).Length == 0)
+            {
+                AssetDatabase.DeleteAsset(subFolders[i]);
+            }
+        }
     }
 
     public static void SetupEffect(SerializedProperty effect, UpgradeEffectType type, TrapFeature feature)
@@ -648,6 +713,98 @@ public static class TrapEditorUtility
             }
         }
         return false;
+    }
+
+    public static bool IsExclusive(UpgradeData a, UpgradeData b)
+    {
+        return a != null && b != null && (a.Excludes(b) || b.Excludes(a));
+    }
+
+    public static bool CanLinkExclusive(UpgradeData a, UpgradeData b)
+    {
+        return a != null && b != null && a != b && !RequiresChainContains(a, b, 0) && !RequiresChainContains(b, a, 0);
+    }
+
+    public static void ToggleExclusive(UpgradeData a, UpgradeData b)
+    {
+        if (!CanLinkExclusive(a, b) && !IsExclusive(a, b))
+        {
+            return;
+        }
+        if (IsExclusive(a, b))
+        {
+            CollectExclusiveGroup(a, groupA);
+            for (int i = 0; i < groupA.Count; i++)
+            {
+                RemoveExclude(groupA[i], b);
+                RemoveExclude(b, groupA[i]);
+            }
+        }
+        else
+        {
+            CollectExclusiveGroup(a, groupA);
+            CollectExclusiveGroup(b, groupB);
+            for (int i = 0; i < groupA.Count; i++)
+            {
+                for (int j = 0; j < groupB.Count; j++)
+                {
+                    AddExclude(groupA[i], groupB[j]);
+                    AddExclude(groupB[j], groupA[i]);
+                }
+            }
+        }
+        groupA.Clear();
+        groupB.Clear();
+        AssetDatabase.SaveAssets();
+    }
+
+    private static void CollectExclusiveGroup(UpgradeData upgrade, List<UpgradeData> results)
+    {
+        results.Clear();
+        results.Add(upgrade);
+        for (int i = 0; i < upgrade.ExcludeCount; i++)
+        {
+            UpgradeData other = upgrade.GetExclude(i);
+            if (other != null && !results.Contains(other))
+            {
+                results.Add(other);
+            }
+        }
+    }
+
+    private static void AddExclude(UpgradeData upgrade, UpgradeData other)
+    {
+        if (upgrade == other || upgrade.Excludes(other))
+        {
+            return;
+        }
+        SerializedObject data = new SerializedObject(upgrade);
+        SerializedProperty list = data.FindProperty("excludes");
+        int index = list.arraySize;
+        list.arraySize = index + 1;
+        list.GetArrayElementAtIndex(index).objectReferenceValue = other;
+        data.ApplyModifiedProperties();
+    }
+
+    private static void RemoveExclude(UpgradeData upgrade, UpgradeData other)
+    {
+        SerializedObject data = new SerializedObject(upgrade);
+        SerializedProperty list = data.FindProperty("excludes");
+        bool changed = false;
+        for (int i = list.arraySize - 1; i >= 0; i--)
+        {
+            SerializedProperty element = list.GetArrayElementAtIndex(i);
+            if (element.objectReferenceValue == other || element.objectReferenceValue == null)
+            {
+                element.objectReferenceValue = null;
+                list.DeleteArrayElementAtIndex(i);
+                changed = true;
+            }
+        }
+        if (changed)
+        {
+            data.ApplyModifiedProperties();
+        }
     }
 
     public static void ShowFeatureTypeMenu(GenericMenu.MenuFunction2 onPicked)

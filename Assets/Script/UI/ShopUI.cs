@@ -214,9 +214,33 @@ public class ShopUI : MonoBehaviour
         {
             ShopOffer offer = shop.GetOffer(i);
             offerViews[i].Bind(this, i, offer.Icon);
-            string description = offer.Description;
-            string title = string.IsNullOrEmpty(description) ? offer.DisplayName : offer.DisplayName + "\n" + description;
-            offerViews[i].Refresh(title + "\n$" + offer.Price, shop.CanBuy(i));
+            offerViews[i].Refresh(BuildDescription(offer), "$" + offer.Price, shop.CanBuy(i));
         }
+    }
+
+    private static string BuildDescription(ShopOffer offer)
+    {
+        string text = offer.DisplayName;
+        if (offer.Type == ShopItemType.Upgrade)
+        {
+            string description = offer.Description;
+            return string.IsNullOrEmpty(description) ? text : text + "\n" + description;
+        }
+        TrapDefinition trap = offer.Trap;
+        if (trap == null)
+        {
+            return text;
+        }
+        float damage;
+        if (trap.TryGetBaseStat(TrapStat.Damage, out damage))
+        {
+            text += "\nDMG: " + damage.ToString("0.##");
+        }
+        BrickTrap brick;
+        if (trap.Prefab != null && trap.Prefab.TryGetComponent(out brick))
+        {
+            text += "\nHP: " + brick.MaxHits;
+        }
+        return text;
     }
 }

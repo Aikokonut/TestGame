@@ -27,13 +27,15 @@ public class UpgradeDataEditor : Editor
     private SerializedProperty targetCategoryProp;
     private SerializedProperty requiresProp;
     private SerializedProperty branchProp;
-    private SerializedProperty branchRootProp;
     private SerializedProperty effectsProp;
+    private SerializedProperty descriptionProp;
 
     private readonly List<TrapDefinition> targets = new List<TrapDefinition>();
     private readonly List<string> tags = new List<string>();
     private readonly List<UpgradeIssue> issues = new List<UpgradeIssue>();
     private GUIStyle richStyle;
+    private GUIStyle descriptionStyle;
+    private bool branchChanged;
 
     private void OnEnable()
     {
@@ -47,8 +49,8 @@ public class UpgradeDataEditor : Editor
         targetCategoryProp = serializedObject.FindProperty("targetCategory");
         requiresProp = serializedObject.FindProperty("requires");
         branchProp = serializedObject.FindProperty("branch");
-        branchRootProp = serializedObject.FindProperty("isBranchRoot");
         effectsProp = serializedObject.FindProperty("effects");
+        descriptionProp = serializedObject.FindProperty("description");
     }
 
     public override void OnInspectorGUI()
@@ -67,11 +69,19 @@ public class UpgradeDataEditor : Editor
 
         DrawBasics(upgrade);
         DrawEffects();
+        DrawDescription();
 
         if (serializedObject.ApplyModifiedProperties())
         {
             TrapEditorUtility.CollectTargets(upgrade, targets);
         }
+        if (branchChanged)
+        {
+            branchChanged = false;
+            TrapEditorUtility.MoveToUpgradeFolder(upgrade);
+        }
+
+        DrawDescriptionPreview(upgrade);
 
         UpgradeValidator.Collect(upgrade, issues);
         if (issues.Count > 0)
@@ -98,6 +108,7 @@ public class UpgradeDataEditor : Editor
         DrawTarget();
         DrawBranch();
         DrawRequires(upgrade);
+        DrawExclusive(upgrade);
     }
 
     private void DrawRequires(UpgradeData upgrade)
@@ -131,8 +142,18 @@ public class UpgradeDataEditor : Editor
 
     private void DrawBranch()
     {
+        EditorGUI.BeginChangeCheck();
+        DrawBranchFields();
+        if (EditorGUI.EndChangeCheck())
+        {
+            branchChanged = true;
+        }
+    }
+
+    private void DrawBranchFields()
+    {
         EditorGUILayout.BeginHorizontal();
-        EditorGUILayout.PropertyField(branchProp, new GUIContent("Branch", "Fire, Ice, ... Only one branch can be chosen per trap."));
+        EditorGUILayout.PropertyField(branchProp, new GUIContent("Branch", "Color and folder only (Fire, Ice...). Use 'Pick only one' to make upgrades exclusive."));
         if (branchProp.objectReferenceValue == null)
         {
             if (GUILayout.Button("New", EditorStyles.miniButton, GUILayout.Width(60f)))
@@ -140,11 +161,32 @@ public class UpgradeDataEditor : Editor
                 branchProp.objectReferenceValue = TrapEditorUtility.CreateBranch("New Branch");
             }
         }
-        else
-        {
-            branchRootProp.boolValue = GUILayout.Toggle(branchRootProp.boolValue, new GUIContent("Opens", "Tick for the FIRST upgrade of a branch. Buying it locks every other branch on the same trap."), GUILayout.Width(60f));
-        }
         EditorGUILayout.EndHorizontal();
+    }
+
+    private void DrawExclusive(UpgradeData upgrade)
+    {
+        if (upgrade.ExcludeCount == 0)
+        {
+            EditorGUILayout.LabelField(new GUIContent("Pick Only One", "Link in the tree with the ⇄ button on a box, or right-click a box."), new GUIContent("-"));
+            return;
+        }
+        for (int i = 0; i < upgrade.ExcludeCount; i++)
+        {
+            UpgradeData other = upgrade.GetExclude(i);
+            if (other == null)
+            {
+                continue;
+            }
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField(new GUIContent(i == 0 ? "Pick Only One" : " ", "Link in the tree with the ⇄ button on a box, or right-click a box."), new GUIContent(other.DisplayName));
+            if (GUILayout.Button("Unlink", EditorStyles.miniButton, GUILayout.Width(60f)))
+            {
+                TrapEditorUtility.ToggleExclusive(upgrade, other);
+                GUIUtility.ExitGUI();
+            }
+            EditorGUILayout.EndHorizontal();
+        }
     }
 
     private void DrawTarget()
@@ -229,6 +271,62 @@ public class UpgradeDataEditor : Editor
         TrapEditorUtility.SetupEffect(effectsProp.GetArrayElementAtIndex(index), type, null);
     }
 
+    private void DrawDescription()
+    {
+        TrapEditorUtility.DrawSection("Description", "Leave empty to auto-generate from effects.");
+        if (descriptionStyle == null)
+        {
+            descriptionStyle = new GUIStyle(EditorStyles.textArea);
+            descriptionStyle.wordWrap = true;
+        }
+        EditorGUILayout.LabelField("Description Template");
+        descriptionProp.stringValue = EditorGUILayout.TextArea(descriptionProp.stringValue, descriptionStyle, GUILayout.MinHeight(48f));
+        EditorGUILayout.HelpBox("Placeholders:\n" +
+            "• {value} = Value of the first effect (10, 15, 25...)\n" +
+            "• {stat} = Stat of the first effect (Damage, Range, Tick Damage...)\n" +
+            "• {feature} = Feature of the first effect (Fire, Ice...)\n" +
+            "• {target} = Target (Cannon, all traps...)\n" +
+            "• {value2}, {stat2}, {feature2} = Same for effect 2, 3...\n\n" +
+            "Example: \"{feature} {stat} +{value}% for {target}\"", MessageType.Info);
+    }
+
+    private void DrawDescriptionPreview(UpgradeData upgrade)
+    {
+        if (richStyle == null)
+        {
+            richStyle = new GUIStyle(EditorStyles.label);
+            richStyle.richText = true;
+            richStyle.wordWrap = true;
+        }
+        StringBuilder builder = new StringBuilder(256);
+        builder.Append("<b>").Append(upgrade.DisplayName).Append("</b>\n");
+        if (upgrade.Branch != null)
+        {
+            builder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(upgrade.Branch.Color)).Append('>');
+            builder.Append(upgrade.Branch.DisplayName).Append(" branch").Append("</color>\n");
+        }
+        builder.Append("<color=#FFA500>Target: ").Append(UpgradeText.DescribeTarget(upgrade)).Append("   •   $").Append(upgrade.Cost).Append("</color>\n\n");
+        builder.Append("Description:\n  ").Append(UpgradeText.Format(upgrade)).Append("\n\n");
+        builder.Append("Values:\n");
+        for (int i = 0; i < upgrade.EffectCount; i++)
+        {
+            UpgradeEffect effect = upgrade.GetEffect(i);
+            if (effect == null)
+            {
+                continue;
+            }
+            int index = i + 1;
+            builder.Append("  {value").Append(index).Append("} = ").Append(UpgradeText.FormatValue(effect.Value));
+            builder.Append("   {stat").Append(index).Append("} = ").Append(UpgradeText.GetStatName(effect.Stat));
+            builder.Append("   {feature").Append(index).Append("} = ").Append(UpgradeText.GetFeatureName(effect.Feature)).Append('\n');
+        }
+        EditorGUILayout.Space(6f);
+        EditorGUILayout.BeginVertical("box");
+        EditorGUILayout.LabelField("Description Preview", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField(builder.ToString(), richStyle);
+        EditorGUILayout.EndVertical();
+    }
+
     private void DrawPreview(UpgradeData upgrade)
     {
         if (targets.Count == 0)
@@ -305,7 +403,7 @@ public class UpgradeDataEditor : Editor
         string text = UpgradeText.DescribeTarget(upgrade) + "   •   $" + upgrade.Cost;
         if (upgrade.Branch != null)
         {
-            text += "   •   " + upgrade.Branch.DisplayName + (upgrade.IsBranchRoot ? " (opens branch)" : " branch");
+            text += "   •   " + upgrade.Branch.DisplayName + " branch";
         }
         return text;
     }

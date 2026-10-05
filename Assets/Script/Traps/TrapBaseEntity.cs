@@ -86,6 +86,14 @@ public abstract class TrapBaseEntity : MonoBehaviour
         }
     }
 
+    public void ReportBreak(Vector2 point)
+    {
+        for (int i = 0; i < activeFeatures.Count; i++)
+        {
+            activeFeatures[i].OnBreak(this, point);
+        }
+    }
+
     public void ModifyShot(ref ShotPattern shot)
     {
         for (int i = 0; i < activeFeatures.Count; i++)
@@ -124,6 +132,10 @@ public abstract class TrapBaseEntity : MonoBehaviour
     }
 
     protected abstract void OnRefresh();
+
+    public virtual void ResetForWave()
+    {
+    }
 
     private void RefreshFeatures()
     {

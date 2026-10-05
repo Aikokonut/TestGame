@@ -67,7 +67,7 @@ public class TrapUpgradeSystem : MonoBehaviour
                 return UpgradeStatus.Excluded;
             }
         }
-        return GetBranchStatus(upgrade);
+        return UpgradeStatus.Available;
     }
 
     public bool CanPurchase(UpgradeData upgrade)
@@ -167,30 +167,6 @@ public class TrapUpgradeSystem : MonoBehaviour
         purchasedIds.Clear();
         purchased.Clear();
         NotifyChanged();
-    }
-
-    private UpgradeStatus GetBranchStatus(UpgradeData upgrade)
-    {
-        UpgradeBranch branch = upgrade.Branch;
-        if (branch == null)
-        {
-            return UpgradeStatus.Available;
-        }
-        bool insideBranch = false;
-        for (int i = 0; i < purchased.Count; i++)
-        {
-            UpgradeData owned = purchased[i];
-            if (!owned.IsBranchRoot || !owned.SharesTargetWith(upgrade))
-            {
-                continue;
-            }
-            if (owned.Branch != branch)
-            {
-                return UpgradeStatus.BranchLocked;
-            }
-            insideBranch = true;
-        }
-        return insideBranch || upgrade.IsBranchRoot ? UpgradeStatus.Available : UpgradeStatus.NeedsBranchRoot;
     }
 
     private void Rebuild()

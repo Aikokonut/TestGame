@@ -156,6 +156,27 @@ MonoBehaviour:
   definition: {fileID: 11400000, guid: 8928961b51444a239a31821765453350, type: 2}
   useGroundPoint: 0
   groundPoint: {x: 0, y: 0}
+--- !u!114 &8446985867516138623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7300000000000000017}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c1b8e2f7a9d4e03b6f1c4a8d2e7b915, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrickTrap
+  definition: {fileID: 11400000, guid: 8928961b51444a239a31821765453350, type: 2}
+  maxHits: 3
+  hitCooldown: 0.2
+  maxSideNormalY: 0.5
+  colliders:
+  - {fileID: 7300000000000000020}
+  - {fileID: 7300000000000000023}
+  renderers:
+  - {fileID: 7300000000000000019}
 --- !u!1 &7300000000000000021
 GameObject:
   m_ObjectHideFlags: 0
@@ -166,7 +187,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7300000000000000022}
   - component: {fileID: 7300000000000000023}
-  - component: {fileID: 7300000000000000024}
   m_Layer: 0
   m_Name: Hitbox
   m_TagString: Untagged
@@ -233,30 +253,5 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1.2, y: 1.2}
+  m_Size: {x: 1.1, y: 1.1}
   m_EdgeRadius: 0
---- !u!114 &7300000000000000024
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7300000000000000021}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4f6c2a9e1b7d4c3e8a5f0d2b6e9c1a74, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Trap
---- !u!114 &8446985867516138623
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7300000000000000017}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e7a1c5d9b2f4a8e6c0d4b7f1a3e5c92, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::StaticTrap
-  definition: {fileID: 11400000, guid: 8928961b51444a239a31821765453350, type: 2}
