@@ -30,7 +30,6 @@ public class ShopUI : MonoBehaviour
     [SerializeField] private Button waveButton;
     [SerializeField] private Button nextButton;
     [SerializeField] private Button restartButton;
-    [SerializeField] private Button restockButton;
     [SerializeField] private Button rerollButton;
     [SerializeField] private Button confirmButton;
     [SerializeField] private Button rotateButton;
@@ -49,7 +48,6 @@ public class ShopUI : MonoBehaviour
     private UnityAction onWave;
     private UnityAction onNext;
     private UnityAction onRestart;
-    private UnityAction onRestock;
     private UnityAction onReroll;
     private UnityAction onConfirm;
     private UnityAction onRotate;
@@ -58,7 +56,6 @@ public class ShopUI : MonoBehaviour
 
     private void Awake()
     {
-        onRestock = RestockShop;
         onReroll = RerollShop;
         onMoneyChanged = OnMoneyChanged;
         onShopChanged = RefreshOffers;
@@ -93,7 +90,6 @@ public class ShopUI : MonoBehaviour
         waveButton.onClick.AddListener(onWave);
         nextButton.onClick.AddListener(onNext);
         restartButton.onClick.AddListener(onRestart);
-        restockButton.onClick.AddListener(onRestock);
         rerollButton.onClick.AddListener(onReroll);
         confirmButton.onClick.AddListener(onConfirm);
         rotateButton.onClick.AddListener(onRotate);
@@ -110,7 +106,6 @@ public class ShopUI : MonoBehaviour
         waveButton.onClick.RemoveListener(onWave);
         nextButton.onClick.RemoveListener(onNext);
         restartButton.onClick.RemoveListener(onRestart);
-        restockButton.onClick.RemoveListener(onRestock);
         rerollButton.onClick.RemoveListener(onReroll);
         confirmButton.onClick.RemoveListener(onConfirm);
         rotateButton.onClick.RemoveListener(onRotate);
@@ -154,14 +149,6 @@ public class ShopUI : MonoBehaviour
     {
         run.EnterBuild();
         run.StartWave();
-    }
-
-    public void RestockShop()
-    {
-        if (run.Phase == RunPhase.Shop)
-        {
-            shop.TryRestock();
-        }
     }
 
     public void RerollShop()
@@ -229,7 +216,7 @@ public class ShopUI : MonoBehaviour
             offerViews[i].Bind(this, i, offer.Icon);
             string description = offer.Description;
             string title = string.IsNullOrEmpty(description) ? offer.DisplayName : offer.DisplayName + "\n" + description;
-            offerViews[i].Refresh(title + "\n$" + offer.Price + "  x" + shop.GetRemaining(i), shop.CanBuy(i));
+            offerViews[i].Refresh(title + "\n$" + offer.Price, shop.CanBuy(i));
         }
     }
 }

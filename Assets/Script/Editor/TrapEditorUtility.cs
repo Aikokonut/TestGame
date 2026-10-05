@@ -463,7 +463,9 @@ public static class TrapEditorUtility
 
     public static TrapFeature CreateFeature(Type type, string displayName, TrapDefinition addTo)
     {
-        EnsureFolder(FeatureFolder);
+        string prefix = addTo != null ? (string.IsNullOrEmpty(addTo.Id) ? addTo.name : addTo.Id) : string.Empty;
+        string folder = addTo != null ? FeatureFolder + "/" + MakeId(string.Empty, prefix) : FeatureFolder;
+        EnsureFolder(folder);
         TrapFeature feature = (TrapFeature)ScriptableObject.CreateInstance(type);
         SerializedObject data = new SerializedObject(feature);
         data.FindProperty("displayName").stringValue = displayName;
@@ -477,8 +479,7 @@ public static class TrapEditorUtility
             element.FindPropertyRelative("value").floatValue = feature.GetDefaultValue(required[i]);
         }
         data.ApplyModifiedPropertiesWithoutUndo();
-        string prefix = addTo != null ? (string.IsNullOrEmpty(addTo.Id) ? addTo.name : addTo.Id) : string.Empty;
-        AssetDatabase.CreateAsset(feature, AssetDatabase.GenerateUniqueAssetPath(FeatureFolder + "/" + MakeId(prefix, displayName) + ".asset"));
+        AssetDatabase.CreateAsset(feature, AssetDatabase.GenerateUniqueAssetPath(folder + "/" + MakeId(prefix, displayName) + ".asset"));
         if (addTo != null)
         {
             AddFeatureToTrap(addTo, feature);
@@ -751,6 +752,18 @@ public static class TrapEditorUtility
         {
             EditorGUILayout.LabelField(hint, EditorStyles.wordWrappedMiniLabel);
         }
+    }
+
+    public static bool DrawFoldout(string key, string title)
+    {
+        EditorGUILayout.Space(6f);
+        bool open = SessionState.GetBool(key, false);
+        bool next = EditorGUILayout.Foldout(open, title, true, EditorStyles.foldoutHeader);
+        if (next != open)
+        {
+            SessionState.SetBool(key, next);
+        }
+        return next;
     }
 
     private static bool ContainsIgnoreCase(List<string> list, string value)

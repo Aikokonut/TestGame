@@ -5,6 +5,8 @@ using UnityEngine;
 [CustomEditor(typeof(TrapFeature), true)]
 public class TrapFeatureEditor : Editor
 {
+    private const string AdvancedKey = "TrapFeatureEditor.Advanced";
+
     private static readonly string[] KnownFields = { "m_Script", "displayName", "description", "icon", "baseStats", "attachment" };
 
     private SerializedProperty nameProp;
@@ -34,18 +36,20 @@ public class TrapFeatureEditor : Editor
         TrapEditorUtility.DrawBanner(UpgradeText.GetFeatureName(feature), "Feature  •  " + TrapEditorUtility.GetFeatureTypeName(feature.GetType()), TrapEditorUtility.FeatureColor);
         EditorGUILayout.HelpBox(feature.Behaviour, MessageType.None);
 
-        TrapEditorUtility.DrawSection("1. Basic Info", "Name and icon shown in upgrade texts.");
+        TrapEditorUtility.DrawSection("Info", null);
         EditorGUILayout.PropertyField(nameProp, new GUIContent("Name"));
-        EditorGUILayout.PropertyField(descriptionProp);
         EditorGUILayout.PropertyField(iconProp);
+        EditorGUILayout.PropertyField(attachmentProp, new GUIContent("Visual Part", "Optional prefab added to the trap while this feature is unlocked, e.g. a fire part."));
 
-        TrapEditorUtility.DrawSection("2. Stats", "Starting values of this feature. Upgrades change them with 'Applies To' = this feature.");
-        EditorGUILayout.PropertyField(statsProp, new GUIContent("Base Stats"), true);
-
-        TrapEditorUtility.DrawSection("3. Visual Part (optional)", "A prefab added to the trap while this feature is unlocked, e.g. a fire part. It may contain Trap hitboxes.");
-        EditorGUILayout.PropertyField(attachmentProp, new GUIContent("Attachment"));
+        TrapEditorUtility.DrawSection("Stats", null);
+        EditorGUILayout.PropertyField(statsProp, new GUIContent("Base Stats", "Starting values of this feature. Upgrades change them."), true);
 
         DrawExtraSettings();
+
+        if (TrapEditorUtility.DrawFoldout(AdvancedKey, "Advanced"))
+        {
+            EditorGUILayout.PropertyField(descriptionProp);
+        }
 
         serializedObject.ApplyModifiedProperties();
 
@@ -67,7 +71,7 @@ public class TrapFeatureEditor : Editor
             }
             if (first)
             {
-                TrapEditorUtility.DrawSection("4. Settings", null);
+                TrapEditorUtility.DrawSection("Settings", null);
                 first = false;
             }
             EditorGUILayout.PropertyField(iterator, true);
@@ -95,8 +99,8 @@ public class TrapFeatureEditor : Editor
                 names += (names.Length > 0 ? ", " : string.Empty) + UpgradeText.GetStatName(required[i]);
             }
         }
-        EditorGUILayout.HelpBox("This feature needs these stats: " + names + ". Without them it does nothing.", MessageType.Error);
-        if (GUILayout.Button("Fix: Add Missing Stats"))
+        EditorGUILayout.HelpBox("Missing stats: " + names + ".", MessageType.Error);
+        if (GUILayout.Button("Add Missing Stats", EditorStyles.miniButton))
         {
             TrapEditorUtility.AddMissingFeatureStats(feature);
             GUIUtility.ExitGUI();
@@ -130,10 +134,10 @@ public class TrapFeatureEditor : Editor
             }
         }
 
-        TrapEditorUtility.DrawSection("Where It Is Used", null);
+        TrapEditorUtility.DrawSection("Used By", null);
         if (usedBy.Count == 0)
         {
-            EditorGUILayout.HelpBox("No trap supports this feature yet. Open a trap and add it to 'Supported Features'.", MessageType.Warning);
+            EditorGUILayout.HelpBox("No trap supports this feature yet. Add it to a trap's 'Supported Features'.", MessageType.Warning);
         }
         else
         {
@@ -150,8 +154,8 @@ public class TrapFeatureEditor : Editor
         EditorGUILayout.LabelField("Unlocked by", EditorStyles.miniBoldLabel);
         if (unlockedBy.Count == 0)
         {
-            EditorGUILayout.HelpBox("No upgrade unlocks this feature, so players can never get it.", MessageType.Warning);
-            if (usedBy.Count > 0 && GUILayout.Button("Create Unlock Upgrade For " + UpgradeText.GetTrapName(usedBy[0])))
+            EditorGUILayout.HelpBox("No upgrade unlocks this feature.", MessageType.Warning);
+            if (usedBy.Count > 0 && GUILayout.Button("Create Unlock Upgrade For " + UpgradeText.GetTrapName(usedBy[0]), EditorStyles.miniButton))
             {
                 TrapEditorUtility.Ping(TrapEditorUtility.CreateUpgrade(UpgradeText.GetFeatureName(feature), usedBy[0], feature, null));
                 GUIUtility.ExitGUI();

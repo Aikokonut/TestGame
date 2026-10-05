@@ -76,7 +76,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GridPlaceable
   definition: {fileID: 11400000, guid: 1750c19899104ee68ac8c0539483c6b8, type: 2}
   useGroundPoint: 1
-  groundPoint: {x: -0.12806833, y: -0.81937015}
+  groundPoint: {x: 0, y: -0.81836355}
 --- !u!1 &7300000000000000109
 GameObject:
   m_ObjectHideFlags: 0

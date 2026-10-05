@@ -162,12 +162,12 @@ public static class UpgradeValidator
     {
         if (upgrade.TargetMode == UpgradeTargetMode.OneTrap && upgrade.TargetTrap == null)
         {
-            Add(results, MessageType.Error, "Pick the trap this upgrade is for (step 2).", UpgradeFix.None);
+            Add(results, MessageType.Error, "Pick the trap this upgrade is for.", UpgradeFix.None);
             return;
         }
         if (upgrade.TargetMode == UpgradeTargetMode.TrapsWithTag && string.IsNullOrEmpty(upgrade.TargetTag))
         {
-            Add(results, MessageType.Error, "Type the tag this upgrade looks for, e.g. 'spike' (step 2).", UpgradeFix.None);
+            Add(results, MessageType.Error, "Type the tag this upgrade looks for, e.g. 'spike'.", UpgradeFix.None);
             return;
         }
         if (Targets.Count == 0)
@@ -180,7 +180,7 @@ public static class UpgradeValidator
     {
         if (upgrade.EffectCount == 0)
         {
-            Add(results, MessageType.Warning, "No effects yet. Buying it does nothing (step 3).", UpgradeFix.None);
+            Add(results, MessageType.Warning, "No effects yet. Buying it does nothing.", UpgradeFix.None);
             return;
         }
         for (int i = 0; i < upgrade.EffectCount; i++)

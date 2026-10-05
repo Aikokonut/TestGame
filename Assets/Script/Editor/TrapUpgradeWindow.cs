@@ -134,14 +134,7 @@ public class TrapUpgradeWindow : EditorWindow
                 GUIUtility.ExitGUI();
             }
         }
-        EditorGUILayout.HelpBox(
-            "How to add an upgrade\n" +
-            "1. Pick a trap on the left.\n" +
-            "2. Check its Base Stats and Supported Features (Edit Trap).\n" +
-            "3. Press '+ New Upgrade' or '+' on a box to add a follow-up.\n" +
-            "4. Fill steps 1-5 below the tree.\n" +
-            "5. Fix everything listed under 'Check'.\n\n" +
-            "Tree: arrows = Requires, red dots = Excludes, colour = branch, ★ = opens a branch.", MessageType.None);
+        EditorGUILayout.LabelField("→ requires   ┅ excludes   ★ opens branch", EditorStyles.wordWrappedMiniLabel);
 
         EditorGUILayout.EndScrollView();
         EditorGUILayout.EndVertical();
@@ -189,7 +182,7 @@ public class TrapUpgradeWindow : EditorWindow
         builder.Append("Base Stats: ");
         if (selectedTrap.BaseStatCount == 0)
         {
-            builder.Append("none (open the trap and press 'Add Stats From Prefab')");
+            builder.Append("none");
         }
         for (int i = 0; i < selectedTrap.BaseStatCount; i++)
         {
@@ -252,7 +245,7 @@ public class TrapUpgradeWindow : EditorWindow
 
     private void DrawTree()
     {
-        TrapEditorUtility.DrawSection("Upgrade Tree", "Click a box to edit it below. '+' adds an upgrade that requires it.");
+        TrapEditorUtility.DrawSection("Upgrade Tree", null);
         if (nodes.Count == 0)
         {
             EditorGUILayout.HelpBox("No upgrades for this trap yet. Press '+ New Upgrade'.", MessageType.Info);
@@ -383,7 +376,7 @@ public class TrapUpgradeWindow : EditorWindow
         TrapEditorUtility.DrawSection("Selected Upgrade", null);
         if (selectedUpgrade == null)
         {
-            EditorGUILayout.HelpBox("Click a box in the tree to edit it here.", MessageType.None);
+            EditorGUILayout.LabelField("Click a box in the tree.", EditorStyles.miniLabel);
             return;
         }
         EditorGUILayout.BeginHorizontal();

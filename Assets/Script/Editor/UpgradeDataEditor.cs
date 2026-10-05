@@ -7,6 +7,7 @@ using UnityEngine;
 public class UpgradeDataEditor : Editor
 {
     private const int MaxPreviewTraps = 6;
+    private const string PreviewKey = "UpgradeDataEditor.Preview";
 
     private static readonly GUIContent[] TargetOptions =
     {
@@ -18,7 +19,6 @@ public class UpgradeDataEditor : Editor
 
     private SerializedProperty idProp;
     private SerializedProperty nameProp;
-    private SerializedProperty descriptionProp;
     private SerializedProperty iconProp;
     private SerializedProperty costProp;
     private SerializedProperty targetModeProp;
@@ -28,7 +28,6 @@ public class UpgradeDataEditor : Editor
     private SerializedProperty requiresProp;
     private SerializedProperty branchProp;
     private SerializedProperty branchRootProp;
-    private SerializedProperty excludesProp;
     private SerializedProperty effectsProp;
 
     private readonly List<TrapDefinition> targets = new List<TrapDefinition>();
@@ -40,7 +39,6 @@ public class UpgradeDataEditor : Editor
     {
         idProp = serializedObject.FindProperty("id");
         nameProp = serializedObject.FindProperty("displayName");
-        descriptionProp = serializedObject.FindProperty("description");
         iconProp = serializedObject.FindProperty("icon");
         costProp = serializedObject.FindProperty("cost");
         targetModeProp = serializedObject.FindProperty("targetMode");
@@ -50,7 +48,6 @@ public class UpgradeDataEditor : Editor
         requiresProp = serializedObject.FindProperty("requires");
         branchProp = serializedObject.FindProperty("branch");
         branchRootProp = serializedObject.FindProperty("isBranchRoot");
-        excludesProp = serializedObject.FindProperty("excludes");
         effectsProp = serializedObject.FindProperty("effects");
     }
 
@@ -61,63 +58,115 @@ public class UpgradeDataEditor : Editor
         TrapEditorUtility.CollectTargets(upgrade, targets);
 
         TrapEditorUtility.DrawBanner(upgrade.DisplayName, GetSubtitle(upgrade), TrapEditorUtility.GetUpgradeColor(upgrade));
+        EditorGUILayout.HelpBox(UpgradeText.Format(upgrade), MessageType.None);
+
+        if (string.IsNullOrEmpty(idProp.stringValue))
+        {
+            idProp.stringValue = TrapEditorUtility.MakeUniqueId(TrapEditorUtility.MakeId(TrapEditorUtility.GetIdPrefix(upgrade), nameProp.stringValue), upgrade);
+        }
 
         DrawBasics(upgrade);
-        DrawTarget(upgrade);
         DrawEffects();
-        DrawPath();
-        DrawShopText(upgrade);
 
         if (serializedObject.ApplyModifiedProperties())
         {
             TrapEditorUtility.CollectTargets(upgrade, targets);
         }
 
-        TrapEditorUtility.DrawSection("Check", "Problems are listed here. Most of them have a Fix button.");
         UpgradeValidator.Collect(upgrade, issues);
-        if (UpgradeValidator.DrawIssues(upgrade, issues))
+        if (issues.Count > 0)
         {
-            GUIUtility.ExitGUI();
+            TrapEditorUtility.DrawSection("Problems", null);
+            if (UpgradeValidator.DrawIssues(upgrade, issues))
+            {
+                GUIUtility.ExitGUI();
+            }
         }
 
-        TrapEditorUtility.DrawSection("Preview", "What changes on each trap after buying ONLY this upgrade.");
-        DrawPreview(upgrade);
+        if (TrapEditorUtility.DrawFoldout(PreviewKey, "Preview"))
+        {
+            DrawPreview(upgrade);
+        }
     }
 
     private void DrawBasics(UpgradeData upgrade)
     {
-        TrapEditorUtility.DrawSection("1. Basic Info", "What the player sees in the shop.");
+        TrapEditorUtility.DrawSection("Info", null);
         EditorGUILayout.PropertyField(nameProp, new GUIContent("Name"));
-        EditorGUILayout.BeginHorizontal();
-        EditorGUILayout.PropertyField(idProp, new GUIContent("Save ID", "Stored in save files. Do not change it after release."));
-        if (GUILayout.Button("Generate", EditorStyles.miniButton, GUILayout.Width(64f)))
-        {
-            idProp.stringValue = TrapEditorUtility.MakeUniqueId(TrapEditorUtility.MakeId(TrapEditorUtility.GetIdPrefix(upgrade), nameProp.stringValue), upgrade);
-        }
-        EditorGUILayout.EndHorizontal();
-        EditorGUILayout.PropertyField(iconProp);
         EditorGUILayout.PropertyField(costProp, new GUIContent("Price"));
+        EditorGUILayout.PropertyField(iconProp);
+        DrawTarget();
+        DrawBranch();
+        DrawRequires(upgrade);
     }
 
-    private void DrawTarget(UpgradeData upgrade)
+    private void DrawRequires(UpgradeData upgrade)
     {
-        TrapEditorUtility.DrawSection("2. Who Gets It", "Which traps this upgrade affects. The shop only offers it when one of these traps is in the level.");
-        targetModeProp.intValue = EditorGUILayout.Popup(new GUIContent("Target"), targetModeProp.intValue, TargetOptions);
+        if (upgrade.RequirementCount == 0)
+        {
+            return;
+        }
+        StringBuilder builder = new StringBuilder(64);
+        for (int i = 0; i < upgrade.RequirementCount; i++)
+        {
+            UpgradeData requirement = upgrade.GetRequirement(i);
+            if (requirement == null)
+            {
+                continue;
+            }
+            if (builder.Length > 0)
+            {
+                builder.Append(", ");
+            }
+            builder.Append(requirement.DisplayName);
+        }
+        EditorGUILayout.BeginHorizontal();
+        EditorGUILayout.LabelField(new GUIContent("Requires", "Made with '+' on a box in the tree."), new GUIContent(builder.ToString()));
+        if (GUILayout.Button("Clear", EditorStyles.miniButton, GUILayout.Width(60f)))
+        {
+            requiresProp.ClearArray();
+        }
+        EditorGUILayout.EndHorizontal();
+    }
+
+    private void DrawBranch()
+    {
+        EditorGUILayout.BeginHorizontal();
+        EditorGUILayout.PropertyField(branchProp, new GUIContent("Branch", "Fire, Ice, ... Only one branch can be chosen per trap."));
+        if (branchProp.objectReferenceValue == null)
+        {
+            if (GUILayout.Button("New", EditorStyles.miniButton, GUILayout.Width(60f)))
+            {
+                branchProp.objectReferenceValue = TrapEditorUtility.CreateBranch("New Branch");
+            }
+        }
+        else
+        {
+            branchRootProp.boolValue = GUILayout.Toggle(branchRootProp.boolValue, new GUIContent("Opens", "Tick for the FIRST upgrade of a branch. Buying it locks every other branch on the same trap."), GUILayout.Width(60f));
+        }
+        EditorGUILayout.EndHorizontal();
+    }
+
+    private void DrawTarget()
+    {
+        EditorGUILayout.BeginHorizontal();
+        targetModeProp.intValue = EditorGUILayout.Popup(new GUIContent("Target", "Which traps this upgrade affects. The shop only offers it when one of these traps is in the level."), targetModeProp.intValue, TargetOptions);
         switch ((UpgradeTargetMode)targetModeProp.intValue)
         {
             case UpgradeTargetMode.OneTrap:
-                EditorGUILayout.PropertyField(targetTrapProp, new GUIContent("Trap"));
+                EditorGUILayout.PropertyField(targetTrapProp, GUIContent.none);
                 break;
             case UpgradeTargetMode.TrapsWithTag:
                 DrawTagField();
                 break;
             case UpgradeTargetMode.TrapCategory:
-                EditorGUILayout.PropertyField(targetCategoryProp, new GUIContent("Category"));
+                EditorGUILayout.PropertyField(targetCategoryProp, GUIContent.none);
                 break;
         }
-        if (targets.Count > 0)
+        EditorGUILayout.EndHorizontal();
+        if (targets.Count > 0 && (UpgradeTargetMode)targetModeProp.intValue != UpgradeTargetMode.OneTrap)
         {
-            EditorGUILayout.HelpBox("Affects: " + TrapEditorUtility.JoinTrapNames(targets), MessageType.None);
+            EditorGUILayout.LabelField("Affects: " + TrapEditorUtility.JoinTrapNames(targets), EditorStyles.wordWrappedMiniLabel);
         }
     }
 
@@ -125,7 +174,7 @@ public class UpgradeDataEditor : Editor
     {
         TrapEditorUtility.CollectTags(tags);
         EditorGUILayout.BeginHorizontal();
-        EditorGUILayout.PropertyField(targetTagProp, new GUIContent("Tag"));
+        EditorGUILayout.PropertyField(targetTagProp, GUIContent.none);
         if (tags.Count > 0)
         {
             GUIContent[] options = new GUIContent[tags.Count + 1];
@@ -145,31 +194,28 @@ public class UpgradeDataEditor : Editor
 
     private void DrawEffects()
     {
-        TrapEditorUtility.DrawSection("3. Effects", "What buying it does. One upgrade can change stats AND unlock features.");
+        TrapEditorUtility.DrawSection("Effects", null);
         int removeIndex = -1;
         for (int i = 0; i < effectsProp.arraySize; i++)
         {
-            EditorGUILayout.BeginVertical(EditorStyles.helpBox);
             EditorGUILayout.BeginHorizontal();
-            EditorGUILayout.LabelField("Effect " + (i + 1), EditorStyles.boldLabel);
-            if (GUILayout.Button("Remove", EditorStyles.miniButton, GUILayout.Width(60f)))
+            EditorGUILayout.PropertyField(effectsProp.GetArrayElementAtIndex(i), GUIContent.none);
+            if (GUILayout.Button("x", EditorStyles.miniButton, GUILayout.Width(20f)))
             {
                 removeIndex = i;
             }
             EditorGUILayout.EndHorizontal();
-            EditorGUILayout.PropertyField(effectsProp.GetArrayElementAtIndex(i), GUIContent.none);
-            EditorGUILayout.EndVertical();
         }
         if (removeIndex >= 0)
         {
             effectsProp.DeleteArrayElementAtIndex(removeIndex);
         }
         EditorGUILayout.BeginHorizontal();
-        if (GUILayout.Button("+ Change a Stat"))
+        if (GUILayout.Button("+ Stat", EditorStyles.miniButton))
         {
             AddEffect(UpgradeEffectType.ModifyStat);
         }
-        if (GUILayout.Button("+ Unlock a Feature"))
+        if (GUILayout.Button("+ Unlock", EditorStyles.miniButton))
         {
             AddEffect(UpgradeEffectType.UnlockFeature);
         }
@@ -181,34 +227,6 @@ public class UpgradeDataEditor : Editor
         int index = effectsProp.arraySize;
         effectsProp.arraySize = index + 1;
         TrapEditorUtility.SetupEffect(effectsProp.GetArrayElementAtIndex(index), type, null);
-    }
-
-    private void DrawPath()
-    {
-        TrapEditorUtility.DrawSection("4. Upgrade Path (optional)", "Leave empty for a simple upgrade that is always available.");
-        EditorGUILayout.PropertyField(requiresProp, new GUIContent("Requires", "The player must own ALL of these first."), true);
-        EditorGUILayout.PropertyField(branchProp, new GUIContent("Branch", "Fire, Ice, ... Only one branch can be chosen per trap."));
-        if (branchProp.objectReferenceValue != null)
-        {
-            EditorGUILayout.PropertyField(branchRootProp, new GUIContent("Opens Branch", "Tick for the FIRST upgrade of a branch. Buying it locks every other branch on the same trap."));
-            string branchName = ((UpgradeBranch)branchProp.objectReferenceValue).DisplayName;
-            EditorGUILayout.HelpBox(branchRootProp.boolValue
-                ? "Buying this chooses the " + branchName + " branch. Other branches are locked for the same traps."
-                : "Only available after a " + branchName + " upgrade with 'Opens Branch' is owned.", MessageType.None);
-        }
-        else if (GUILayout.Button("Create New Branch...", EditorStyles.miniButton))
-        {
-            branchProp.objectReferenceValue = TrapEditorUtility.CreateBranch("New Branch");
-        }
-        EditorGUILayout.PropertyField(excludesProp, new GUIContent("Excludes", "Owning any of these hides this upgrade (and the other way around)."), true);
-    }
-
-    private void DrawShopText(UpgradeData upgrade)
-    {
-        TrapEditorUtility.DrawSection("5. Shop Text", "Leave empty to write it automatically from the effects.");
-        EditorGUILayout.PropertyField(descriptionProp, new GUIContent("Template"), GUILayout.MinHeight(36f));
-        EditorGUILayout.LabelField("Placeholders: {target} {value} {stat} {feature}  ({value2} {stat2} ... for effect 2)", EditorStyles.wordWrappedMiniLabel);
-        EditorGUILayout.HelpBox("Shop shows: " + UpgradeText.Format(upgrade), MessageType.None);
     }
 
     private void DrawPreview(UpgradeData upgrade)

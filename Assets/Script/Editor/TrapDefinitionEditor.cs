@@ -6,6 +6,9 @@ using UnityEngine;
 [CustomEditor(typeof(TrapDefinition))]
 public class TrapDefinitionEditor : Editor
 {
+    private const string PlacementKey = "TrapDefinitionEditor.Placement";
+    private const string AdvancedKey = "TrapDefinitionEditor.Advanced";
+
     private SerializedProperty idProp;
     private SerializedProperty nameProp;
     private SerializedProperty iconProp;
@@ -50,29 +53,35 @@ public class TrapDefinitionEditor : Editor
 
         TrapEditorUtility.DrawBanner(UpgradeText.GetTrapName(trap), GetSubtitle(trap), TrapEditorUtility.TrapColor);
 
-        TrapEditorUtility.DrawSection("1. Basic Info", "Shown in the shop and inventory.");
+        TrapEditorUtility.DrawSection("Info", null);
         EditorGUILayout.PropertyField(nameProp, new GUIContent("Name"));
-        EditorGUILayout.PropertyField(idProp, new GUIContent("Save ID", "Stored in save files. Do not change it after release."));
         EditorGUILayout.PropertyField(iconProp);
         EditorGUILayout.PropertyField(prefabProp);
         EditorGUILayout.PropertyField(costProp, new GUIContent("Price"));
-        EditorGUILayout.PropertyField(categoryProp, new GUIContent("Category", "Upgrades can target a whole category."));
         EditorGUILayout.PropertyField(tagsProp, new GUIContent("Tags", "Free words like 'spike', 'shooter'. Upgrades can target every trap with a tag."), true);
 
-        TrapEditorUtility.DrawSection("2. Placement", null);
-        EditorGUILayout.PropertyField(footprintProp, true);
-        EditorGUILayout.PropertyField(placementProp, true);
-        EditorGUILayout.PropertyField(rotateProp);
-        EditorGUILayout.PropertyField(flipProp);
+        TrapEditorUtility.DrawSection("Stats", null);
+        EditorGUILayout.PropertyField(statsProp, new GUIContent("Base Stats", "Starting numbers of this trap. Upgrades change them."), true);
 
-        TrapEditorUtility.DrawSection("3. Base Stats", "Starting numbers of this trap. Upgrades change them. List every stat the trap uses.");
-        EditorGUILayout.PropertyField(statsProp, new GUIContent("Base Stats"), true);
-
-        TrapEditorUtility.DrawSection("4. Supported Features", "Specials this trap CAN get (fire, explosion, ...). Upgrades unlock them.");
-        EditorGUILayout.PropertyField(featuresProp, new GUIContent("Supported Features"), true);
-        if (GUILayout.Button("+ New Feature..."))
+        TrapEditorUtility.DrawSection("Features", null);
+        EditorGUILayout.PropertyField(featuresProp, new GUIContent("Supported Features", "Specials this trap CAN get (fire, explosion, ...). Upgrades unlock them."), true);
+        if (GUILayout.Button("+ New Feature...", EditorStyles.miniButton))
         {
             TrapEditorUtility.ShowFeatureTypeMenu(onFeatureTypePicked);
+        }
+
+        if (TrapEditorUtility.DrawFoldout(PlacementKey, "Placement"))
+        {
+            EditorGUILayout.PropertyField(footprintProp, true);
+            EditorGUILayout.PropertyField(placementProp, true);
+            EditorGUILayout.PropertyField(rotateProp);
+            EditorGUILayout.PropertyField(flipProp);
+        }
+
+        if (TrapEditorUtility.DrawFoldout(AdvancedKey, "Advanced"))
+        {
+            EditorGUILayout.PropertyField(idProp, new GUIContent("Save ID", "Stored in save files. Do not change it after release."));
+            EditorGUILayout.PropertyField(categoryProp, new GUIContent("Category", "Upgrades can target a whole category."));
         }
 
         serializedObject.ApplyModifiedProperties();
@@ -103,8 +112,8 @@ public class TrapDefinitionEditor : Editor
         {
             names += (i > 0 ? ", " : string.Empty) + UpgradeText.GetStatName(missingStats[i].Stat) + " " + UpgradeText.FormatValue(missingStats[i].Value);
         }
-        EditorGUILayout.HelpBox("The prefab uses stats that are not listed above: " + names + ".\nThey still work with the prefab values, but listing them here makes them visible to designers.", MessageType.Info);
-        if (GUILayout.Button("Add Stats From Prefab"))
+        EditorGUILayout.HelpBox("Prefab stats not listed: " + names + ".", MessageType.Info);
+        if (GUILayout.Button("Add Stats From Prefab", EditorStyles.miniButton))
         {
             for (int i = 0; i < missingStats.Count; i++)
             {
@@ -128,18 +137,20 @@ public class TrapDefinitionEditor : Editor
             {
                 continue;
             }
-            EditorGUILayout.HelpBox("'" + UpgradeText.GetFeatureName(feature) + "' is supported, but no upgrade unlocks it yet.", MessageType.Warning);
-            if (GUILayout.Button("Create Unlock Upgrade For '" + UpgradeText.GetFeatureName(feature) + "'"))
+            EditorGUILayout.BeginHorizontal();
+            EditorGUILayout.LabelField("⚠ '" + UpgradeText.GetFeatureName(feature) + "' has no unlock upgrade", EditorStyles.miniLabel);
+            if (GUILayout.Button("Create", EditorStyles.miniButton, GUILayout.Width(60f)))
             {
                 TrapEditorUtility.Ping(TrapEditorUtility.CreateUpgrade(UpgradeText.GetFeatureName(feature), trap, feature, null));
                 GUIUtility.ExitGUI();
             }
+            EditorGUILayout.EndHorizontal();
         }
     }
 
     private void DrawUpgrades(TrapDefinition trap)
     {
-        TrapEditorUtility.DrawSection("5. Upgrades", "Every upgrade that affects this trap (including tag / all-trap upgrades).");
+        TrapEditorUtility.DrawSection("Upgrades", null);
         trapUpgrades.Clear();
         List<UpgradeData> all = TrapEditorUtility.Upgrades;
         for (int i = 0; i < all.Count; i++)
@@ -186,16 +197,12 @@ public class TrapDefinitionEditor : Editor
 
     private static void DrawChecks(TrapDefinition trap)
     {
-        TrapEditorUtility.DrawSection("Check", null);
-        int issues = 0;
         if (string.IsNullOrEmpty(trap.Id))
         {
-            issues++;
-            EditorGUILayout.HelpBox("Save ID is empty. Inventory and save files need it.", MessageType.Error);
+            EditorGUILayout.HelpBox("Save ID is empty (Advanced). Inventory and save files need it.", MessageType.Error);
         }
         if (trap.Prefab == null)
         {
-            issues++;
             EditorGUILayout.HelpBox("No prefab. The trap cannot be placed.", MessageType.Error);
         }
         for (int i = 0; i < trap.BaseStatCount; i++)
@@ -204,7 +211,6 @@ public class TrapDefinitionEditor : Editor
             {
                 if (trap.GetBaseStatAt(i).Stat == trap.GetBaseStatAt(j).Stat)
                 {
-                    issues++;
                     EditorGUILayout.HelpBox(UpgradeText.GetStatName(trap.GetBaseStatAt(i).Stat) + " is listed twice in Base Stats. Only the first one is used.", MessageType.Warning);
                 }
             }
@@ -214,18 +220,12 @@ public class TrapDefinitionEditor : Editor
             TrapFeature feature = trap.GetFeature(i);
             if (feature == null)
             {
-                issues++;
                 EditorGUILayout.HelpBox("Supported Feature " + (i + 1) + " is empty.", MessageType.Warning);
             }
             else if (TrapEditorUtility.CountMissingFeatureStats(feature) > 0)
             {
-                issues++;
                 EditorGUILayout.HelpBox("'" + UpgradeText.GetFeatureName(feature) + "' is missing stats it needs. Open it to fix.", MessageType.Warning);
             }
-        }
-        if (issues == 0)
-        {
-            EditorGUILayout.HelpBox("Everything looks good.", MessageType.Info);
         }
     }
 

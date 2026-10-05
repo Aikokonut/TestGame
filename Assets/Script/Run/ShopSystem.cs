@@ -8,14 +8,13 @@ public class ShopSystem : MonoBehaviour
     [SerializeField] private TrapUpgradeSystem upgrades;
     [SerializeField] private UpgradeDatabase upgradeDatabase;
     [SerializeField] private ShopOffer[] offers = new ShopOffer[0];
-    [SerializeField] private int restockCost;
     [SerializeField] private int slotCount = 4;
     [SerializeField] private int rerollCost = 5;
 
     public event Action Changed;
 
     private ShopOffer[] activeOffers;
-    private int[] remaining;
+    private bool[] purchased;
     private int[] slots;
     private int[] pool;
 
@@ -28,11 +27,6 @@ public class ShopSystem : MonoBehaviour
         }
     }
 
-    public int RestockCost
-    {
-        get { return restockCost; }
-    }
-
     public int RerollCost
     {
         get { return rerollCost; }
@@ -41,7 +35,7 @@ public class ShopSystem : MonoBehaviour
     private void Awake()
     {
         int count = OfferCount;
-        remaining = new int[count];
+        purchased = new bool[count];
         slots = new int[count];
         pool = new int[activeOffers.Length];
         FillSlots();
@@ -108,11 +102,6 @@ public class ShopSystem : MonoBehaviour
         return activeOffers[slots[index]];
     }
 
-    public int GetRemaining(int index)
-    {
-        return remaining[index];
-    }
-
     public bool CanBuy(int index)
     {
         if (index < 0 || index >= slots.Length)
@@ -120,7 +109,7 @@ public class ShopSystem : MonoBehaviour
             return false;
         }
         ShopOffer offer = activeOffers[slots[index]];
-        return IsAvailable(offer) && remaining[index] > 0 && economy.CanAfford(offer.Price);
+        return IsAvailable(offer) && !purchased[index] && economy.CanAfford(offer.Price);
     }
 
     private bool IsAvailable(ShopOffer offer)
@@ -143,7 +132,7 @@ public class ShopSystem : MonoBehaviour
         {
             return false;
         }
-        remaining[index]--;
+        purchased[index] = true;
         if (offer.Type == ShopItemType.Upgrade)
         {
             upgrades.Purchase(offer.Upgrade);
@@ -167,16 +156,6 @@ public class ShopSystem : MonoBehaviour
         return true;
     }
 
-    public bool TryRestock()
-    {
-        if (!economy.TrySpend(Mathf.Max(0, restockCost)))
-        {
-            return false;
-        }
-        Restock();
-        return true;
-    }
-
     public bool TryReroll()
     {
         if (!economy.TrySpend(Mathf.Max(0, rerollCost)))
@@ -192,7 +171,7 @@ public class ShopSystem : MonoBehaviour
     {
         for (int i = 0; i < slots.Length; i++)
         {
-            remaining[i] = activeOffers[slots[i]].Quantity;
+            purchased[i] = false;
         }
         NotifyChanged();
     }
@@ -219,7 +198,7 @@ public class ShopSystem : MonoBehaviour
             pool[i] = pool[pick];
             pool[pick] = temp;
             slots[i] = pool[i];
-            remaining[i] = activeOffers[slots[i]].Quantity;
+            purchased[i] = false;
         }
     }
 
