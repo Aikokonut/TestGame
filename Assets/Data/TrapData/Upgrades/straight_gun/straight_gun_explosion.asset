@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   id: straight_gun_explosion
   displayName: Explosion Bullet
-  description: Bullets explode on impact, dealing area damage
+  description: ({target}) Bullets explode on impact, dealing area damage
   icon: {fileID: 0}
   cost: 30
   targetMode: 0
@@ -24,7 +24,8 @@ MonoBehaviour:
   requires: []
   branch: {fileID: 0}
   isBranchRoot: 0
-  excludes: []
+  excludes:
+  - {fileID: 11400000, guid: 9c4e2a7f1d6b4c83b2a5e8f0d7c13a46, type: 2}
   effects:
   - type: 1
     feature: {fileID: 11400000, guid: e2a1b59235b94fecb87ea624b68a6acf, type: 2}

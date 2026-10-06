@@ -4,7 +4,7 @@ using UnityEngine;
 public class EconomyData : ScriptableObject
 {
     [Header("Money")]
-    [SerializeField] private int startingMoney = 100;
+    [SerializeField] private int startingMoney = 10000;
     [SerializeField] private int maxMoney = 9999;
 
     [Header("Rewards")]

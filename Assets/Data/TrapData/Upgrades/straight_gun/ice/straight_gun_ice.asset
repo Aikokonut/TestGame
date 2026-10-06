@@ -14,7 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   id: straight_gun_ice
   displayName: Ice Shot
-  description: 
+  description: '({target}) Iceshot
+
+'
   icon: {fileID: 0}
   cost: 30
   targetMode: 0
@@ -23,6 +25,7 @@ MonoBehaviour:
   targetCategory: 0
   requires: []
   branch: {fileID: 11400000, guid: 87b478adc2784555af8308fc528684f6, type: 2}
+  isBranchRoot: 0
   excludes:
   - {fileID: 11400000, guid: d96aa0195a614cfc937b85c08ec965d6, type: 2}
   effects:

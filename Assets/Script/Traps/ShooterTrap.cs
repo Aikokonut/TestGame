@@ -97,6 +97,8 @@ public class ShooterTrap : TrapBaseEntity
         shot.Damage = currentDamage;
         shot.Spread = angleBetweenShots;
         shot.Scale = 1f;
+        shot.Pierce = false;
+        shot.ExplodeAtEnd = false;
         ModifyShot(ref shot);
         int count = Mathf.Clamp(shot.Count, 1, MaxShots);
         float firstOffset = -shot.Spread * (count - 1) * 0.5f;
@@ -105,7 +107,7 @@ public class ShooterTrap : TrapBaseEntity
         {
             float angle = (baseAngle + firstOffset + shot.Spread * i) * Mathf.Deg2Rad;
             Vector2 direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-            GetProjectile().Launch(this, position, direction, currentSpeed, shot.Damage, lifetime, shot.Scale);
+            GetProjectile().Launch(this, position, direction, currentSpeed, shot.Damage, lifetime, shot.Scale, shot.Pierce, shot.ExplodeAtEnd);
         }
     }
 

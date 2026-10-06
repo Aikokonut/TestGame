@@ -18,12 +18,20 @@ public class RunFlow : MonoBehaviour
     [SerializeField] private TrapBoard board;
     [SerializeField] private GridPlacementController placement;
     [SerializeField] private BotSpawner spawner;
+    [SerializeField] private Castle castle;
 
     [Header("Waves")]
     [SerializeField] private int firstWaveHeroes = 20;
     [SerializeField] private int heroesAddedPerWave = 10;
+    [SerializeField, Tooltip("Bot count per wave. Past the end, the last value repeats. Empty = First Wave Heroes + Heroes Added Per Wave.")] private int[] waveBotCounts = new int[0];
     [SerializeField] private int maxEscapesForSurvival = 5;
     [SerializeField] private bool bonusOnPerfectWave = true;
+
+    [Header("Levels")]
+    [SerializeField] private LevelData[] levels = new LevelData[0];
+    [SerializeField] private EnemyDatabase enemies;
+    [SerializeField] private float waveHealthGrowth = 1.1f;
+    [SerializeField] private float levelHealthGrowth = 1.1f;
 
     public event Action<RunPhase> PhaseChanged;
 
@@ -39,6 +47,8 @@ public class RunFlow : MonoBehaviour
     private int waveKills;
     private int waveEscapes;
     private int waveEarned;
+    private int levelIndex;
+    private int levelWave;
 
     public RunPhase Phase
     {
@@ -114,8 +124,14 @@ public class RunFlow : MonoBehaviour
         inventory.Clear();
         upgrades.Clear();
         economy.ResetRun();
+        if (castle != null)
+        {
+            castle.ResetHealth();
+        }
         shop.Restock();
         waveNumber = 0;
+        levelIndex = 0;
+        levelWave = 0;
         ResetWaveStats();
         SetPhase(RunPhase.Shop);
     }
@@ -139,11 +155,33 @@ public class RunFlow : MonoBehaviour
         placement.SetInteractable(false);
         ResetWaveStats();
         waveNumber++;
-        waveSpawned = Mathf.Max(0, firstWaveHeroes + heroesAddedPerWave * (waveNumber - 1));
+        WaveData wave = GetCurrentWave();
+        if (wave != null)
+        {
+            waveSpawned = wave.TotalCount;
+            SetPhase(RunPhase.Wave);
+            if (waveSpawned > 0)
+            {
+                spawner.SpawnWave(wave, enemies, GetHealthMultiplier());
+            }
+            else
+            {
+                EndWave();
+            }
+            return;
+        }
+        if (waveBotCounts != null && waveBotCounts.Length > 0)
+        {
+            waveSpawned = Mathf.Max(0, waveBotCounts[Mathf.Min(waveNumber - 1, waveBotCounts.Length - 1)]);
+        }
+        else
+        {
+            waveSpawned = Mathf.Max(0, firstWaveHeroes + heroesAddedPerWave * (waveNumber - 1));
+        }
         SetPhase(RunPhase.Wave);
         if (waveSpawned > 0)
         {
-            spawner.Spawn(waveSpawned);
+            spawner.Spawn(waveSpawned, Mathf.Pow(waveHealthGrowth, waveNumber - 1));
         }
         else
         {
@@ -226,7 +264,47 @@ public class RunFlow : MonoBehaviour
         {
             economy.GrantBonus(this);
         }
+        AdvanceLevelWave();
         SetPhase(RunPhase.Result);
+    }
+
+    private LevelData GetCurrentLevel()
+    {
+        if (levels == null || levels.Length == 0)
+        {
+            return null;
+        }
+        return levels[Mathf.Min(levelIndex, levels.Length - 1)];
+    }
+
+    private WaveData GetCurrentWave()
+    {
+        LevelData level = GetCurrentLevel();
+        if (level == null || level.WaveCount == 0)
+        {
+            return null;
+        }
+        return level.GetWave(Mathf.Min(levelWave, level.WaveCount - 1));
+    }
+
+    private float GetHealthMultiplier()
+    {
+        return Mathf.Pow(levelHealthGrowth, levelIndex) * Mathf.Pow(waveHealthGrowth, levelWave);
+    }
+
+    private void AdvanceLevelWave()
+    {
+        LevelData level = GetCurrentLevel();
+        if (level == null)
+        {
+            return;
+        }
+        levelWave++;
+        if (levelWave >= level.WaveCount)
+        {
+            levelIndex++;
+            levelWave = 0;
+        }
     }
 
     private void ResetWaveStats()

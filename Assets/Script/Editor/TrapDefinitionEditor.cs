@@ -11,6 +11,7 @@ public class TrapDefinitionEditor : Editor
 
     private SerializedProperty idProp;
     private SerializedProperty nameProp;
+    private SerializedProperty descriptionProp;
     private SerializedProperty iconProp;
     private SerializedProperty prefabProp;
     private SerializedProperty costProp;
@@ -32,6 +33,7 @@ public class TrapDefinitionEditor : Editor
     {
         idProp = serializedObject.FindProperty("id");
         nameProp = serializedObject.FindProperty("displayName");
+        descriptionProp = serializedObject.FindProperty("description");
         iconProp = serializedObject.FindProperty("icon");
         prefabProp = serializedObject.FindProperty("prefab");
         costProp = serializedObject.FindProperty("baseCost");
@@ -55,6 +57,7 @@ public class TrapDefinitionEditor : Editor
 
         TrapEditorUtility.DrawSection("Info", null);
         EditorGUILayout.PropertyField(nameProp, new GUIContent("Name"));
+        EditorGUILayout.PropertyField(descriptionProp, new GUIContent("Description", "Shown in the shop under the trap name."));
         EditorGUILayout.PropertyField(iconProp);
         EditorGUILayout.PropertyField(prefabProp);
         EditorGUILayout.PropertyField(costProp, new GUIContent("Price"));

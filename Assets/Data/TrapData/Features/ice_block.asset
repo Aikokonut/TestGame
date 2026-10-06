@@ -9,17 +9,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3e3e918334fb4de799a78df65203aec2, type: 3}
+  m_Script: {fileID: 11500000, guid: 5a1c295a83df4a6ea8b3cf103aafbe3a, type: 3}
   m_Name: ice_block
-  m_EditorClassIdentifier: Assembly-CSharp::SpawnHazardFeature
+  m_EditorClassIdentifier: Assembly-CSharp::SlowFeature
   displayName: Ice Block
-  description: Chance to create an Ice Block on the tile in front of the trap.
+  description: The brick is frozen. Bots that hit it are slowed.
   icon: {fileID: 0}
   baseStats:
-  - stat: 12
-    value: 30
+  - stat: 11
+    value: 60
   - stat: 4
-    value: 3
-  attachment: {fileID: 7300000000000000002, guid: 26da5af4dca740c8a5c2ed8af9627b06, type: 3}
-  touchEffect: {fileID: 11400000, guid: 4a412b9f02a5444eafa3e83ee4b0bc65, type: 2}
-  offset: {x: -1, y: 0}
+    value: 2
+  attachment: {fileID: 0}

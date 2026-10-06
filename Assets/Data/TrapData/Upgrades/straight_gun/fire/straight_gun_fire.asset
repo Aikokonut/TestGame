@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   id: straight_gun_fire
   displayName: Fire Ammo
-  description: 
+  description: ({target}) Fire Ammo
   icon: {fileID: 0}
   cost: 30
   targetMode: 0
@@ -23,6 +23,7 @@ MonoBehaviour:
   targetCategory: 0
   requires: []
   branch: {fileID: 11400000, guid: fb9bdd23623c4e6a8f4ad4baf8693ead, type: 2}
+  isBranchRoot: 0
   excludes:
   - {fileID: 11400000, guid: 7e69e319398d484f959ea76d1c6ab054, type: 2}
   effects:

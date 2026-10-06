@@ -10,24 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c16a3e94b36570a45a1ceea4ddcc64c0, type: 3}
-  m_Name: stamping_fire
+  m_Name: straight_gun_piercing_rounds
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
-  id: stamping_fire
-  displayName: Fire
+  id: straight_gun_piercing_rounds
+  displayName: Piercing Rounds
   description: 
   icon: {fileID: 0}
   cost: 30
   targetMode: 0
-  targetTrap: {fileID: 11400000, guid: ddc69ce683a042c399eb3e5143e9b306, type: 2}
+  targetTrap: {fileID: 11400000, guid: cbd1356689c34edc87e620f0ad42e09e, type: 2}
   targetTag: 
   targetCategory: 0
   requires: []
-  branch: {fileID: 11400000, guid: fb9bdd23623c4e6a8f4ad4baf8693ead, type: 2}
+  branch: {fileID: 0}
   excludes:
-  - {fileID: 11400000, guid: 5b9ed13367f94b0db3029bc3a2c7bd97, type: 2}
+  - {fileID: 11400000, guid: 7286e3e9dcba4ad2baa626e6f4ef89a7, type: 2}
   effects:
   - type: 1
-    feature: {fileID: 11400000, guid: f862a5ce39194c54a55123312e602f6a, type: 2}
+    feature: {fileID: 11400000, guid: 2d7e9b4c6a1f4e38b5c0d9a8e7f61b24, type: 2}
     stat: 0
     mode: 1
     value: 0

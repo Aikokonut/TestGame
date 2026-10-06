@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   id: straight_gun_knockback_shot
   displayName: Knockback Shot
-  description: Bullets knock back the bots they hit
+  description: ({target}) Bullets knock back the bots they hit
   icon: {fileID: 0}
   cost: 25
   targetMode: 0

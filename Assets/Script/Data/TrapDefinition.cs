@@ -18,11 +18,35 @@ public struct TrapPlacementRules
     }
 }
 
+[System.Serializable]
+public struct TrapFeatureStatValue
+{
+    [SerializeField] private TrapFeature feature;
+    [SerializeField] private TrapStat stat;
+    [SerializeField] private float value;
+
+    public TrapFeature Feature
+    {
+        get { return feature; }
+    }
+
+    public TrapStat Stat
+    {
+        get { return stat; }
+    }
+
+    public float Value
+    {
+        get { return value; }
+    }
+}
+
 [CreateAssetMenu(menuName = "Traps/Trap Definition", fileName = "TrapDefinition")]
 public class TrapDefinition : ScriptableObject
 {
     [SerializeField] private string id;
     [SerializeField] private string displayName;
+    [SerializeField, TextArea] private string description;
     [SerializeField] private Sprite icon;
     [SerializeField] private GameObject prefab;
     [SerializeField] private int baseCost = 10;
@@ -34,6 +58,7 @@ public class TrapDefinition : ScriptableObject
     [SerializeField] private string[] tags = new string[0];
     [SerializeField] private TrapStatValue[] baseStats = new TrapStatValue[0];
     [SerializeField] private TrapFeature[] features = new TrapFeature[0];
+    [SerializeField] private TrapFeatureStatValue[] featureStats = new TrapFeatureStatValue[0];
 
     public string Id
     {
@@ -43,6 +68,11 @@ public class TrapDefinition : ScriptableObject
     public string DisplayName
     {
         get { return displayName; }
+    }
+
+    public string Description
+    {
+        get { return description; }
     }
 
     public Sprite Icon
@@ -129,6 +159,21 @@ public class TrapDefinition : ScriptableObject
     public TrapFeature GetFeature(int index)
     {
         return features[index];
+    }
+
+    public bool TryGetFeatureStat(TrapFeature feature, TrapStat stat, out float value)
+    {
+        int count = featureStats != null ? featureStats.Length : 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (featureStats[i].Feature == feature && featureStats[i].Stat == stat)
+            {
+                value = featureStats[i].Value;
+                return true;
+            }
+        }
+        value = 0f;
+        return false;
     }
 
     public bool SupportsFeature(TrapFeature feature)

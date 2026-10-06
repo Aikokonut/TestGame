@@ -23,7 +23,8 @@ MonoBehaviour:
   targetCategory: 0
   requires: []
   branch: {fileID: 0}
-  excludes: []
+  excludes:
+  - {fileID: 11400000, guid: 1c7f4e9b2d5a4c86a3e8b0f6d4c29e71, type: 2}
   effects:
   - type: 1
     feature: {fileID: 11400000, guid: e2a1b59235b94fecb87ea624b68a6acf, type: 2}

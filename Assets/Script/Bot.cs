@@ -3,6 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class Bot : MonoBehaviour
 {
+    public static event System.Action<Vector2, float> AnyDamaged;
+
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 4f;
     [SerializeField] private float jumpVelocity = 8f;
@@ -79,6 +81,7 @@ public class Bot : MonoBehaviour
     private float pushUntil;
     private bool wallHit;
     private bool groundAhead = true;
+    private bool escaped;
 
     private void Reset()
     {
@@ -123,6 +126,19 @@ public class Bot : MonoBehaviour
         get { return health <= 0f; }
     }
 
+    public bool HasEscaped
+    {
+        get { return escaped; }
+    }
+
+    public void MarkEscaped()
+    {
+        if (health > 0f)
+        {
+            escaped = true;
+        }
+    }
+
     public void TakeDamage(float amount)
     {
         if (health <= 0f)
@@ -130,6 +146,10 @@ public class Bot : MonoBehaviour
             return;
         }
         health -= amount;
+        if (AnyDamaged != null && amount > 0f)
+        {
+            AnyDamaged(body.position, amount);
+        }
         if (health <= 0f)
         {
             Deactivate();
@@ -185,9 +205,24 @@ public class Bot : MonoBehaviour
         body.linearVelocity = velocity;
     }
 
+    public float MaxHealth
+    {
+        get { return maxHealth; }
+    }
+
+    public float MoveSpeed
+    {
+        get { return moveSpeed; }
+    }
+
     public void Activate(Vector2 position, float time)
     {
-        speed = moveSpeed * (1f + Random.Range(-speedVariation, speedVariation));
+        Activate(position, time, maxHealth, moveSpeed);
+    }
+
+    public void Activate(Vector2 position, float time, float startHealth, float baseSpeed)
+    {
+        speed = baseSpeed * (1f + Random.Range(-speedVariation, speedVariation));
         airSpeed = speed;
         jump = jumpVelocity * (1f + Random.Range(-jumpVariation, jumpVariation));
         float sensorScale = 1f + Random.Range(-sensorVariation, sensorVariation);
@@ -206,7 +241,8 @@ public class Bot : MonoBehaviour
         slowUntil = 0f;
         slowAmount = 0f;
         pushUntil = 0f;
-        health = maxHealth;
+        escaped = false;
+        health = startHealth;
 
         cachedGameObject.SetActive(true);
         cachedTransform.position = position;

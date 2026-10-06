@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
   id: spike_ball
   displayName: Spike Ball
+  description: A spiked ball that travels along a path and hits bots in its way.
   icon: {fileID: 21300000, guid: 4500527282231734cb6b89d0f9cbab8b, type: 3}
   prefab: {fileID: 7300000000000000025, guid: 0d897871478743d48eba1bd47d8e1cad, type: 3}
   baseCost: 25

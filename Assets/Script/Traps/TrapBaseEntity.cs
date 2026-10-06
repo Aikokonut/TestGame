@@ -60,7 +60,11 @@ public abstract class TrapBaseEntity : MonoBehaviour
 
     public float GetFeatureStat(TrapFeature feature, TrapStat stat)
     {
-        float baseValue = feature != null ? feature.GetBaseStat(stat) : 0f;
+        float baseValue = 0f;
+        if (feature != null && (definition == null || !definition.TryGetFeatureStat(feature, stat, out baseValue)))
+        {
+            baseValue = feature.GetBaseStat(stat);
+        }
         return upgrades != null ? upgrades.GetStat(definition, feature, stat, baseValue) : baseValue;
     }
 
@@ -91,6 +95,14 @@ public abstract class TrapBaseEntity : MonoBehaviour
         for (int i = 0; i < activeFeatures.Count; i++)
         {
             activeFeatures[i].OnBreak(this, point);
+        }
+    }
+
+    public void ReportExpire(Vector2 point)
+    {
+        for (int i = 0; i < activeFeatures.Count; i++)
+        {
+            activeFeatures[i].OnExpire(this, point);
         }
     }
 

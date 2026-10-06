@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
   id: flail
   displayName: Flail
+  description: A heavy flail that spins around and smashes nearby bots.
   icon: {fileID: 21300000, guid: 5393b2ca2e811b7439fec560fe7dffdd, type: 3}
   prefab: {fileID: 7300000000000000078, guid: e91e00670b4e4272b2cb26b732826482, type: 3}
   baseCost: 35

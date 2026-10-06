@@ -3,7 +3,8 @@ using UnityEngine;
 [RequireComponent(typeof(Rigidbody2D))]
 public class Projectile : MonoBehaviour
 {
-    private const string DespawnMethod = "Despawn";
+    private const string ExpireMethod = "Expire";
+    private const int MaxPiercedBots = 16;
 
     [SerializeField] private Rigidbody2D body;
     [SerializeField] private bool stopOnWalls = true;
@@ -15,6 +16,10 @@ public class Projectile : MonoBehaviour
     private Vector3 baseScale;
     private float damage;
     private bool isFlying;
+    private bool pierce;
+    private bool explodeAtEnd;
+    private readonly Bot[] piercedBots = new Bot[MaxPiercedBots];
+    private int piercedCount;
 
     public bool IsFlying
     {
@@ -35,11 +40,14 @@ public class Projectile : MonoBehaviour
         // body.gravityScale = 0f;
     }
 
-    public void Launch(TrapBaseEntity source, Vector2 position, Vector2 direction, float speed, float hitDamage, float lifetime, float scale)
+    public void Launch(TrapBaseEntity source, Vector2 position, Vector2 direction, float speed, float hitDamage, float lifetime, float scale, bool piercing, bool explodeOnEnd)
     {
         owner = source;
         ownerTransform = source != null ? source.transform : null;
         damage = hitDamage;
+        pierce = piercing;
+        explodeAtEnd = explodeOnEnd;
+        ClearPierced();
         isFlying = true;
         float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
         cachedTransform.SetPositionAndRotation(position, Quaternion.Euler(0f, 0f, angle));
@@ -48,8 +56,8 @@ public class Projectile : MonoBehaviour
         body.position = position;
         body.rotation = angle;
         body.linearVelocity = direction * speed;
-        CancelInvoke(DespawnMethod);
-        Invoke(DespawnMethod, lifetime);
+        CancelInvoke(ExpireMethod);
+        Invoke(ExpireMethod, lifetime);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -62,7 +70,7 @@ public class Projectile : MonoBehaviour
         Bot bot;
         if (otherBody != null && otherBody.TryGetComponent(out bot))
         {
-            if (bot.IsDead)
+            if (bot.IsDead || (pierce && WasPierced(bot)))
             {
                 return;
             }
@@ -70,6 +78,12 @@ public class Projectile : MonoBehaviour
             if (owner != null)
             {
                 owner.ReportHit(bot, body.position);
+            }
+            if (pierce)
+            {
+                piercedBots[piercedCount % MaxPiercedBots] = bot;
+                piercedCount++;
+                return;
             }
             Despawn();
             return;
@@ -80,13 +94,45 @@ public class Projectile : MonoBehaviour
             {
                 owner.ReportImpact(body.position);
             }
-            Despawn();
+            Expire();
         }
+    }
+
+    private void Expire()
+    {
+        if (explodeAtEnd && owner != null)
+        {
+            owner.ReportExpire(body.position);
+        }
+        Despawn();
+    }
+
+    private bool WasPierced(Bot bot)
+    {
+        int count = Mathf.Min(piercedCount, MaxPiercedBots);
+        for (int i = 0; i < count; i++)
+        {
+            if (piercedBots[i] == bot)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void ClearPierced()
+    {
+        for (int i = 0; i < MaxPiercedBots; i++)
+        {
+            piercedBots[i] = null;
+        }
+        piercedCount = 0;
     }
 
     private void Despawn()
     {
-        CancelInvoke(DespawnMethod);
+        CancelInvoke(ExpireMethod);
+        ClearPierced();
         isFlying = false;
         body.linearVelocity = Vector2.zero;
         cachedGameObject.SetActive(false);

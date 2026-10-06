@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
   id: brick
   displayName: Brick
+  description: Blocks the path. Breaks after a few hits and comes back next wave.
   icon: {fileID: 21300000, guid: fa8b247811a26ce468e6805cd34b71fe, type: 3}
   prefab: {fileID: 7300000000000000017, guid: ec340911d9114ca789e8503cc8093848, type: 3}
   baseCost: 15

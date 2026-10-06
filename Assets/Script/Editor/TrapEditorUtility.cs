@@ -598,6 +598,58 @@ public static class TrapEditorUtility
         data.ApplyModifiedProperties();
     }
 
+    public static bool TryGetFeatureStat(TrapDefinition trap, TrapFeature feature, TrapStat stat, out float value)
+    {
+        if (trap != null && trap.TryGetFeatureStat(feature, stat, out value))
+        {
+            return true;
+        }
+        return feature.TryGetBaseStat(stat, out value);
+    }
+
+    public static void SetFeatureStat(TrapDefinition trap, TrapFeature feature, TrapStat stat, float value)
+    {
+        SerializedObject data = new SerializedObject(trap);
+        SerializedProperty list = data.FindProperty("featureStats");
+        int index = FindFeatureStat(list, feature, stat);
+        if (index < 0)
+        {
+            index = list.arraySize;
+            list.arraySize = index + 1;
+        }
+        SerializedProperty element = list.GetArrayElementAtIndex(index);
+        element.FindPropertyRelative("feature").objectReferenceValue = feature;
+        element.FindPropertyRelative("stat").intValue = (int)stat;
+        element.FindPropertyRelative("value").floatValue = value;
+        data.ApplyModifiedProperties();
+    }
+
+    public static void ClearFeatureStat(TrapDefinition trap, TrapFeature feature, TrapStat stat)
+    {
+        SerializedObject data = new SerializedObject(trap);
+        SerializedProperty list = data.FindProperty("featureStats");
+        int index = FindFeatureStat(list, feature, stat);
+        if (index < 0)
+        {
+            return;
+        }
+        list.DeleteArrayElementAtIndex(index);
+        data.ApplyModifiedProperties();
+    }
+
+    private static int FindFeatureStat(SerializedProperty list, TrapFeature feature, TrapStat stat)
+    {
+        for (int i = 0; i < list.arraySize; i++)
+        {
+            SerializedProperty element = list.GetArrayElementAtIndex(i);
+            if (element.FindPropertyRelative("feature").objectReferenceValue == feature && element.FindPropertyRelative("stat").intValue == (int)stat)
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public static void AddMissingFeatureStats(TrapFeature feature)
     {
         if (feature == null)

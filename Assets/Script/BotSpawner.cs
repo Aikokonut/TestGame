@@ -7,6 +7,7 @@ public class BotSpawner : MonoBehaviour
 {
     [SerializeField] private Bot botPrefab;
     [SerializeField] private Transform spawnPoint;
+    [SerializeField, Tooltip("Gate 1, Gate 2, ... used by Level Data. Empty = Spawn Point.")] private Transform[] gates = new Transform[0];
     [SerializeField] private int botCount = 100;
     [SerializeField] private Vector2 spawnSpread = new Vector2(1.5f, 0.5f);
     [SerializeField] private int initialCapacity = 500;
@@ -26,11 +27,23 @@ public class BotSpawner : MonoBehaviour
     private int botLayer = -1;
     private bool waveActive;
     private int pendingSpawn;
+    private float pendingHealthMultiplier = 1f;
     private WaitForFixedUpdate waitForFixedUpdate;
+    private readonly WaveSchedule schedule = new WaveSchedule();
 
     public int ActiveCount
     {
         get { return activeCount; }
+    }
+
+    public float DefaultHealth
+    {
+        get { return botPrefab != null ? botPrefab.MaxHealth : 1f; }
+    }
+
+    public float DefaultSpeed
+    {
+        get { return botPrefab != null ? botPrefab.MoveSpeed : 1f; }
     }
 
     private void Awake()
@@ -60,11 +73,17 @@ public class BotSpawner : MonoBehaviour
 
     public void Spawn(int count)
     {
+        Spawn(count, 1f);
+    }
+
+    public void Spawn(int count, float healthMultiplier)
+    {
         if (botPrefab == null || count <= 0 || bots == null)
         {
             return;
         }
 
+        pendingHealthMultiplier = healthMultiplier;
         pendingSpawn += count;
         EnsureCapacity(activeCount + pendingSpawn);
         waveActive = true;
@@ -72,6 +91,40 @@ public class BotSpawner : MonoBehaviour
         {
             SpawnPending(pendingSpawn);
         }
+    }
+
+    public void SpawnWave(WaveData wave, EnemyDatabase enemies, float healthMultiplier)
+    {
+        if (botPrefab == null || wave == null || bots == null)
+        {
+            return;
+        }
+        EnsureCapacity(activeCount + pendingSpawn + wave.TotalCount);
+        schedule.Begin(wave, enemies, healthMultiplier, Time.fixedTime);
+        waveActive = true;
+    }
+
+    public void SpawnEnemy(int gate, float health, float speed)
+    {
+        EnsureCapacity(activeCount + 1);
+        if (activeCount == createdCount)
+        {
+            bots[createdCount] = CreateBot();
+            createdCount++;
+        }
+        Vector2 offset = new Vector2(Random.Range(-spawnSpread.x, spawnSpread.x), Random.Range(-spawnSpread.y, spawnSpread.y));
+        bots[activeCount].Activate(GetGatePosition(gate) + offset, Time.fixedTime, health, speed);
+        activeCount++;
+    }
+
+    private Vector2 GetGatePosition(int gate)
+    {
+        int index = gate - 1;
+        if (gates != null && index >= 0 && index < gates.Length && gates[index] != null)
+        {
+            return gates[index].position;
+        }
+        return spawnPoint != null ? (Vector2)spawnPoint.position : (Vector2)transform.position;
     }
 
     private void SpawnPending(int count)
@@ -89,7 +142,7 @@ public class BotSpawner : MonoBehaviour
             }
 
             Vector2 offset = new Vector2(Random.Range(-spawnSpread.x, spawnSpread.x), Random.Range(-spawnSpread.y, spawnSpread.y));
-            bots[activeCount].Activate(origin + offset, time);
+            bots[activeCount].Activate(origin + offset, time, DefaultHealth * pendingHealthMultiplier, DefaultSpeed);
             activeCount++;
         }
     }
@@ -102,6 +155,7 @@ public class BotSpawner : MonoBehaviour
         }
         activeCount = 0;
         pendingSpawn = 0;
+        schedule.Stop();
         waveActive = false;
     }
 
@@ -115,6 +169,7 @@ public class BotSpawner : MonoBehaviour
                 SpawnPending(spawnPerStep > 0 ? Mathf.Min(pendingSpawn, spawnPerStep) : pendingSpawn);
             }
             float time = Time.fixedTime;
+            schedule.Tick(time, this);
             for (int i = activeCount - 1; i >= 0; i--)
             {
                 Bot bot = bots[i];
@@ -127,7 +182,7 @@ public class BotSpawner : MonoBehaviour
                     }
                     continue;
                 }
-                if (bot.IsBeyond(goalX))
+                if (bot.HasEscaped || bot.IsBeyond(goalX))
                 {
                     Despawn(i);
                     if (BotEscaped != null)
@@ -139,7 +194,7 @@ public class BotSpawner : MonoBehaviour
                 bot.Step(time);
             }
 
-            if (waveActive && activeCount == 0 && pendingSpawn == 0)
+            if (waveActive && activeCount == 0 && pendingSpawn == 0 && !schedule.IsRunning)
             {
                 waveActive = false;
                 if (WaveCleared != null)

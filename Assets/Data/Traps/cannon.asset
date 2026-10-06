@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
   id: cannon
   displayName: Cannon
+  description: Slowly fires heavy cannonballs forward. Big damage per shot.
   icon: {fileID: 21300000, guid: d601a24e5adc2da43babdc80baef751b, type: 3}
   prefab: {fileID: 7300000000000000106, guid: d7ac94ceaf8c46fc8e5c2bb78553c786, type: 3}
   baseCost: 40
@@ -44,3 +45,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e2a1b59235b94fecb87ea624b68a6acf, type: 2}
   - {fileID: 11400000, guid: f862a5ce39194c54a55123312e602f6a, type: 2}
   - {fileID: 11400000, guid: 4a412b9f02a5444eafa3e83ee4b0bc65, type: 2}
+  - {fileID: 11400000, guid: 5e8b2d7a4c1f4a93b7e6d0c2f9a81b35, type: 2}

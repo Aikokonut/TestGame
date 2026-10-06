@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrapDefinition
   id: fire_spin
   displayName: Fire Spin
+  description: A spinning bar of fire that hurts bots around it.
   icon: {fileID: 21300000, guid: cd43b91fee8d15142996d7c122e632c0, type: 3}
   prefab: {fileID: 7300000000000000054, guid: 8f0b949cff3b4d3da301f2e743688d55, type: 3}
   baseCost: 30

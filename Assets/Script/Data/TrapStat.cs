@@ -93,4 +93,6 @@ public struct ShotPattern
     public float Damage;
     public float Spread;
     public float Scale;
+    public bool Pierce;
+    public bool ExplodeAtEnd;
 }

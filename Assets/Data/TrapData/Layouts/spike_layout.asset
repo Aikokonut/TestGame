@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59cbaa1ab4c84b34fa95132f50b79ce6, type: 3}
+  m_Name: spike_layout
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::TrapUpgradeLayout
+  trap: {fileID: 11400000, guid: eecb7d1a3ce94c628a70a69ca893ac35, type: 2}
+  nodeOrder:
+  - {fileID: 11400000, guid: 5435270084ce46b8a61546e0217e1c4b, type: 2}
+  - {fileID: 11400000, guid: 3cf91100e11a4afcad8ebe490ff2f99f, type: 2}

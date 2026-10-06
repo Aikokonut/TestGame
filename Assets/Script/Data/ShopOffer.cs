@@ -57,7 +57,14 @@ public class ShopOffer
 
     public string Description
     {
-        get { return type == ShopItemType.Upgrade && upgrade != null ? upgrade.Description : null; }
+        get
+        {
+            if (type == ShopItemType.Upgrade)
+            {
+                return upgrade != null ? upgrade.Description : null;
+            }
+            return trap != null ? trap.Description : null;
+        }
     }
 
     public Sprite Icon

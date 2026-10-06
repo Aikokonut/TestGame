@@ -13,15 +13,11 @@ MonoBehaviour:
   m_Name: cannon_layout
   m_EditorClassIdentifier: Assembly-CSharp-Editor::TrapUpgradeLayout
   trap: {fileID: 11400000, guid: 1750c19899104ee68ac8c0539483c6b8, type: 2}
-  laneOrder:
-  - common
-  - b:fb9bdd23623c4e6a8f4ad4baf8693ead
-  - b:87b478adc2784555af8308fc528684f6
   nodeOrder:
   - {fileID: 11400000, guid: daa097ead1164f4980fe24dff91819c0, type: 2}
   - {fileID: 11400000, guid: f9a8412a0a374b2d98ac60e2e7d3e140, type: 2}
-  - {fileID: 11400000, guid: db2e4b6e214c4378964885995dc25910, type: 2}
+  - {fileID: 11400000, guid: 1c7f4e9b2d5a4c86a3e8b0f6d4c29e71, type: 2}
   - {fileID: 11400000, guid: a948f26d0aa2da541abef4222e83b56d, type: 2}
   - {fileID: 11400000, guid: 95949e056f8e8964fad39f8a17e0f72a, type: 2}
   - {fileID: 11400000, guid: 6e1107922e5b4fee9b16b84092edc8af, type: 2}
-  - {fileID: 11400000, guid: b781a4f54ff860d4c89c35dbe037d58a, type: 2}
+  - {fileID: 11400000, guid: db2e4b6e214c4378964885995dc25910, type: 2}

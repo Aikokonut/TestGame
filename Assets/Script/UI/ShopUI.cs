@@ -231,6 +231,10 @@ public class ShopUI : MonoBehaviour
         {
             return text;
         }
+        if (!string.IsNullOrEmpty(trap.Description))
+        {
+            text += "\n" + trap.Description;
+        }
         float damage;
         if (trap.TryGetBaseStat(TrapStat.Damage, out damage))
         {

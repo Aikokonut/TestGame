@@ -9,10 +9,24 @@ public class ExplosionFeature : TrapFeature
 
     [SerializeField] private LayerMask targetMask = ~0;
     [SerializeField] private bool explodeOnBreak;
+    [SerializeField] private bool explodeAtEnd;
 
     public override string Behaviour
     {
-        get { return (explodeOnBreak ? "On break: explodes and deals Damage to every bot within Radius." : "On hit or impact: explodes and deals Damage to every bot within Radius.") + " If the trap has Fire, every bot in the area burns. If it has Ice, every bot in the area is slowed."; }
+        get { return GetTrigger() + " If the trap has Fire, every bot in the area burns. If it has Ice, every bot in the area is slowed."; }
+    }
+
+    private string GetTrigger()
+    {
+        if (explodeOnBreak)
+        {
+            return "On break: explodes and deals Damage to every bot within Radius.";
+        }
+        if (explodeAtEnd)
+        {
+            return "Mine: the bullet hits bots normally and keeps rolling, then explodes when it ends, dealing Damage to every bot within Radius.";
+        }
+        return "On hit or impact: explodes and deals Damage to every bot within Radius.";
     }
 
     public override TrapStat[] RequiredStats
@@ -27,7 +41,7 @@ public class ExplosionFeature : TrapFeature
 
     public override void OnHit(TrapBaseEntity trap, Bot target, Vector2 point)
     {
-        if (!explodeOnBreak)
+        if (!explodeOnBreak && !explodeAtEnd)
         {
             Explode(trap, point);
         }
@@ -35,9 +49,26 @@ public class ExplosionFeature : TrapFeature
 
     public override void OnImpact(TrapBaseEntity trap, Vector2 point)
     {
-        if (!explodeOnBreak)
+        if (!explodeOnBreak && !explodeAtEnd)
         {
             Explode(trap, point);
+        }
+    }
+
+    public override void OnExpire(TrapBaseEntity trap, Vector2 point)
+    {
+        if (explodeAtEnd)
+        {
+            Explode(trap, point);
+        }
+    }
+
+    public override void ModifyShot(TrapBaseEntity trap, ref ShotPattern shot)
+    {
+        if (explodeAtEnd)
+        {
+            shot.Pierce = true;
+            shot.ExplodeAtEnd = true;
         }
     }
 

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
   id: straight_gun_double_shot
   displayName: Double Shot
-  description: 
+  description: ({target}) Double shot
   icon: {fileID: 0}
   cost: 25
   targetMode: 0
@@ -23,6 +23,7 @@ MonoBehaviour:
   targetCategory: 0
   requires: []
   branch: {fileID: 0}
+  isBranchRoot: 0
   excludes: []
   effects:
   - type: 1

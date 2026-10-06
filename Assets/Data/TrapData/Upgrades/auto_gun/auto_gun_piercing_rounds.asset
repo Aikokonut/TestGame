@@ -10,24 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c16a3e94b36570a45a1ceea4ddcc64c0, type: 3}
-  m_Name: spike_ice
+  m_Name: auto_gun_piercing_rounds
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
-  id: spike_ice
-  displayName: Ice Shot
+  id: auto_gun_piercing_rounds
+  displayName: Piercing Rounds
   description: 
   icon: {fileID: 0}
   cost: 30
   targetMode: 0
-  targetTrap: {fileID: 11400000, guid: eecb7d1a3ce94c628a70a69ca893ac35, type: 2}
+  targetTrap: {fileID: 11400000, guid: 18ed1c578f594b598ea87ad94873ed00, type: 2}
   targetTag: 
   targetCategory: 0
   requires: []
-  branch: {fileID: 11400000, guid: 87b478adc2784555af8308fc528684f6, type: 2}
+  branch: {fileID: 0}
   excludes:
-  - {fileID: 11400000, guid: 85f7a5a301c44bdabb47266413b6d7b5, type: 2}
+  - {fileID: 11400000, guid: 7e2c9b5a3f8d4e17d6b2c1a0f5e84d93, type: 2}
   effects:
   - type: 1
-    feature: {fileID: 11400000, guid: 4a412b9f02a5444eafa3e83ee4b0bc65, type: 2}
+    feature: {fileID: 11400000, guid: 2d7e9b4c6a1f4e38b5c0d9a8e7f61b24, type: 2}
     stat: 0
     mode: 1
     value: 0

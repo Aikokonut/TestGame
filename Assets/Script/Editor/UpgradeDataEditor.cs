@@ -69,6 +69,7 @@ public class UpgradeDataEditor : Editor
 
         DrawBasics(upgrade);
         DrawEffects();
+        DrawSpecialValues(upgrade);
         DrawDescription();
 
         if (serializedObject.ApplyModifiedProperties())
@@ -264,6 +265,74 @@ public class UpgradeDataEditor : Editor
         EditorGUILayout.EndHorizontal();
     }
 
+    private void DrawSpecialValues(UpgradeData upgrade)
+    {
+        bool header = false;
+        for (int e = 0; e < upgrade.EffectCount; e++)
+        {
+            UpgradeEffect effect = upgrade.GetEffect(e);
+            if (effect == null || effect.Type != UpgradeEffectType.UnlockFeature || effect.Feature == null || effect.Feature.BaseStatCount == 0)
+            {
+                continue;
+            }
+            TrapFeature feature = effect.Feature;
+            for (int t = 0; t < targets.Count; t++)
+            {
+                TrapDefinition trap = targets[t];
+                if (!trap.SupportsFeature(feature))
+                {
+                    continue;
+                }
+                if (!header)
+                {
+                    TrapEditorUtility.DrawSection("Special Values", "Values of the unlocked special for each trap. Bold = only this trap, others keep the shared value.");
+                    header = true;
+                }
+                EditorGUILayout.LabelField(UpgradeText.GetFeatureName(feature) + "   •   " + UpgradeText.GetTrapName(trap), EditorStyles.miniBoldLabel);
+                for (int s = 0; s < feature.BaseStatCount; s++)
+                {
+                    DrawSpecialValue(trap, feature, feature.GetBaseStatAt(s));
+                }
+            }
+        }
+    }
+
+    private static void DrawSpecialValue(TrapDefinition trap, TrapFeature feature, TrapStatValue shared)
+    {
+        TrapStat stat = shared.Stat;
+        float value;
+        bool custom = trap.TryGetFeatureStat(feature, stat, out value);
+        if (!custom)
+        {
+            value = shared.Value;
+        }
+        EditorGUILayout.BeginHorizontal();
+        GUIContent label = new GUIContent(UpgradeText.GetStatName(stat), UpgradeText.GetStatHint(stat) + "\nShared value: " + UpgradeText.FormatValue(shared.Value));
+        EditorGUILayout.PrefixLabel(label, EditorStyles.numberField, custom ? EditorStyles.boldLabel : EditorStyles.label);
+        EditorGUI.BeginChangeCheck();
+        float edited = EditorGUILayout.FloatField(value);
+        if (EditorGUI.EndChangeCheck())
+        {
+            if (Mathf.Approximately(edited, shared.Value))
+            {
+                TrapEditorUtility.ClearFeatureStat(trap, feature, stat);
+            }
+            else
+            {
+                TrapEditorUtility.SetFeatureStat(trap, feature, stat, edited);
+            }
+        }
+        using (new EditorGUI.DisabledScope(!custom))
+        {
+            if (GUILayout.Button(new GUIContent("Reset", "Back to the shared value " + UpgradeText.FormatValue(shared.Value)), EditorStyles.miniButton, GUILayout.Width(50f)))
+            {
+                TrapEditorUtility.ClearFeatureStat(trap, feature, stat);
+                GUI.FocusControl(null);
+            }
+        }
+        EditorGUILayout.EndHorizontal();
+    }
+
     private void AddEffect(UpgradeEffectType type)
     {
         int index = effectsProp.arraySize;
@@ -378,7 +447,7 @@ public class UpgradeDataEditor : Editor
         }
         float baseValue;
         bool known = effect.Feature != null
-            ? effect.Feature.TryGetBaseStat(effect.Stat, out baseValue)
+            ? TrapEditorUtility.TryGetFeatureStat(trap, effect.Feature, effect.Stat, out baseValue)
             : TrapEditorUtility.TryGetTrapStat(trap, effect.Stat, out baseValue);
         float flat = 0f;
         float percent = 0f;

@@ -10,24 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c16a3e94b36570a45a1ceea4ddcc64c0, type: 3}
-  m_Name: spike_fire
+  m_Name: cannon_proximity_mine
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
-  id: spike_fire
-  displayName: Fire
+  id: cannon_proximity_mine
+  displayName: Proximity Mine
   description: 
   icon: {fileID: 0}
   cost: 30
   targetMode: 0
-  targetTrap: {fileID: 11400000, guid: eecb7d1a3ce94c628a70a69ca893ac35, type: 2}
+  targetTrap: {fileID: 11400000, guid: 1750c19899104ee68ac8c0539483c6b8, type: 2}
   targetTag: 
   targetCategory: 0
   requires: []
-  branch: {fileID: 11400000, guid: fb9bdd23623c4e6a8f4ad4baf8693ead, type: 2}
+  branch: {fileID: 0}
   excludes:
-  - {fileID: 11400000, guid: 685acfab182245c0a9e9db5d5cf909bd, type: 2}
+  - {fileID: 11400000, guid: f9a8412a0a374b2d98ac60e2e7d3e140, type: 2}
   effects:
   - type: 1
-    feature: {fileID: 11400000, guid: f862a5ce39194c54a55123312e602f6a, type: 2}
+    feature: {fileID: 11400000, guid: 5e8b2d7a4c1f4a93b7e6d0c2f9a81b35, type: 2}
     stat: 0
     mode: 1
     value: 0

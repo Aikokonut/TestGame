@@ -10,24 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c16a3e94b36570a45a1ceea4ddcc64c0, type: 3}
-  m_Name: stamping_ice
+  m_Name: auto_gun_explosion
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeData
-  id: stamping_ice
-  displayName: Ice Shot
+  id: auto_gun_explosion
+  displayName: Explosion Bullet
   description: 
   icon: {fileID: 0}
   cost: 30
   targetMode: 0
-  targetTrap: {fileID: 11400000, guid: ddc69ce683a042c399eb3e5143e9b306, type: 2}
+  targetTrap: {fileID: 11400000, guid: 18ed1c578f594b598ea87ad94873ed00, type: 2}
   targetTag: 
   targetCategory: 0
   requires: []
-  branch: {fileID: 11400000, guid: 87b478adc2784555af8308fc528684f6, type: 2}
+  branch: {fileID: 0}
   excludes:
-  - {fileID: 11400000, guid: 7f1d690598234657af2b47153859ab4d, type: 2}
+  - {fileID: 11400000, guid: 3a8d5f1c7e2b4d96c1f4a7e0b9d25c38, type: 2}
   effects:
   - type: 1
-    feature: {fileID: 11400000, guid: 4a412b9f02a5444eafa3e83ee4b0bc65, type: 2}
+    feature: {fileID: 11400000, guid: e2a1b59235b94fecb87ea624b68a6acf, type: 2}
     stat: 0
     mode: 1
     value: 0
